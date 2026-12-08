@@ -4,7 +4,7 @@
 //   다크 모드인 기기에서 찍은 화면이 밝을 때와 같은지
 //   크롬의 '사이트를 어둡게'(Auto Dark Theme)까지 켠 기기에서 찍은 화면이 밝을 때와 같은지
 //     테마 세 가지 × 할 일, 달력, 메모지, 설정 창. 그리고 이야기 카드
-//     '같다'는 색이 달라진 점이 하나도 없다는 뜻이다. 둥근 모서리를 그릴 때 생기는 잡음(색 값 NOISE 이하)은 넘긴다
+//     '같다'는 색이 달라진 점이 없다는 뜻이다. 둥근 모서리를 그릴 때 생기는 잡음(색 값 NOISE 이하)과 점 몇 개(SPECKS 이하)는 넘긴다
 //   흉내가 정말 켜졌는지: 선언을 뺀 페이지는 같은 조건에서 어둡게 칠해져야 한다(이게 어긋나면 위의 통과는 믿을 수 없다)
 //
 // 삼성 인터넷의 다크 모드는 여기서 띄울 수 없다. 크롬과 다른, 삼성 인터넷만의 어둡게 칠하기라서
@@ -25,6 +25,7 @@ const ANDROID = 'Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (K
 const THEMES = [['meadow', '풀밭'], ['snow', '눈 오는 날'], ['xmas', '성탄']];
 const TABS = [['todo', '할 일'], ['cal', '달력'], ['memo', '메모지']];
 const MODES = { light: '밝은 화면', dark: '다크 모드', auto: '다크 모드 + 사이트를 어둡게' };
+const SPECKS = 8;  // 같은 화면을 두 번 찍어도 드물게 점 두어 개의 색 값이 10쯤 다르게 찍힌다(그림 띠의 하늘에서 한 번 봤다). 어둡게 칠해지면 수만 개가 달라진다
 const NOISE = 4;  // 같은 화면을 두 번 찍어도 격자무늬 위의 둥근 모서리에서 색 값이 1쯤 다를 때가 있다. 어둡게 칠해지면 수십에서 수백이 달라진다
 
 const problems = [];
@@ -125,7 +126,7 @@ async function changed(tool, a, b) {
     check(`${MODES[mode]}: 기기가 다크 모드라고 알린다`, got.declared.prefersDark);
     for (const name of names) {
       const n = await changed(tool, light.shots[name], got.shots[name]);
-      check(`${MODES[mode]}: ${name} 화면이 밝을 때와 같다`, n === 0, n === 0 ? '' : `색이 달라진 점 ${n}개. ${mode}-${name}.png 와 light-${name}.png 를 견주어 본다`);
+      check(`${MODES[mode]}: ${name} 화면이 밝을 때와 같다`, n <= SPECKS, n === 0 ? '' : `색이 달라진 점 ${n}개. ${mode}-${name}.png 와 light-${name}.png 를 견주어 본다`);
     }
   }
 

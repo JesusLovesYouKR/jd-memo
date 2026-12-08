@@ -5,7 +5,7 @@
 //   그 밖의 브라우저        쓸 수 없다. 누르면 되는 곳을 안내한다 (settings.js의 고정 안내)
 //   손가락만 쓰는 기기      버튼을 숨긴다 (main.js가 no-pin 클래스를 붙인다)
 
-import { POP, INSTALL, ICON, ICON_SHAPE, KEYS, TIMING, PLACEMENT, PIN_WINDOW } from './config.js';
+import { POP, INSTALL, ICON, ICON_SHAPE, KEYS, TIMING, PLACEMENT, PIN_WINDOW, APP_WINDOW } from './config.js';
 import { TEXT } from './text.js';
 import { desk, app, holder, el, h, cssPx } from './dom.js';
 import { LS } from './storage.js';
@@ -181,8 +181,14 @@ export function requestClaudeInstall() {
 }
 
 /* ───────── 브라우저에서 설치한 앱(사이트판) ───────── */
-// 처음 열 때 한 번, 창을 메모지 크기로 맞춘다
+// 처음 열 때 한 번, 창을 작은 크기로 맞춘다. 메모지가 들어가는 자리가 --app-w × --app-h가 되도록 제목 표시줄과 테두리만큼 더한다.
+// 맞췄다는 표시에는 그 크기의 차례(APP_WINDOW.fit)를 적는다. 차례가 다르면(예전 크기로 맞춘 창) 한 번 다시 맞춘다.
+// 설치하는 순간에는 페이지가 새로 열리지 않고 창만 앱 창으로 바뀐다. 그때에도 부른다(js/main.js)
 export function fitAppWindowOnce() {
-  if (window.__JDM_STANDALONE__ !== true || LS.get(KEYS.sized)) return;
-  try { if (inAppWindow()) { window.resizeTo(cssPx('--app-w'), cssPx('--app-h')); LS.set(KEYS.sized, '1'); } } catch { /* 크기를 바꿀 수 없는 창 */ }
+  if (window.__JDM_STANDALONE__ !== true || LS.get(KEYS.sized) === APP_WINDOW.fit || !inAppWindow()) return;
+  try {
+    const frame = (outer, inner) => { const d = outer - inner; return d > 0 && d < 160 ? d : 0; };  // 확대해서 보는 창처럼 값이 어긋나면 더하지 않는다
+    window.resizeTo(cssPx('--app-w') + frame(window.outerWidth, window.innerWidth), cssPx('--app-h') + frame(window.outerHeight, window.innerHeight));
+    LS.set(KEYS.sized, APP_WINDOW.fit);
+  } catch { /* 크기를 바꿀 수 없는 창 */ }
 }

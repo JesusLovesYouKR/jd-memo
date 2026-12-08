@@ -66,6 +66,13 @@ body:has(.desk[data-boot]) { background: var(--paper); } /* 그동안은 종이 
    창의 크기가 어떻든 메모지가 창을 가득 채운다. 창을 키워도 메모지 둘레에 바탕이 남지 않는다. 제목 표시줄은 브라우저가 그리는 것이라 없앨 수 없다 */
 html[data-fill] .desk { padding: 0; }
 html[data-fill] .pad { max-width: none; max-height: none; border-radius: 0; box-shadow: none; }
+/* ── 설치한 앱의 창(사이트판, 크롬·엣지)을 작게 쓸 때 ──
+   촘촘한 배치가 되는 높이(560px 이하)에서는 떠 있는 작은 창처럼 메모지가 창을 가득 채운다. 둘레에 바탕이 남지 않는다.
+   창을 그보다 높이면 예전처럼 메모지가 제 크기로 가운데에 놓인다. 손가락으로 누르는 기기(휴대폰에 설치한 앱)는 해당하지 않는다 */
+@media (display-mode: standalone) and (pointer: fine) and (max-height: 560px) {
+  .desk { padding: 0; }
+  .pad { max-width: none; max-height: none; border-radius: 0; box-shadow: none; }
+}
 
 /* ── 윤곽만 보이는 창 ──
    설치한 Claude 앱에서 고정하면 창에 틀도 바탕도 없다(js/pin.js가 <html data-shape>를 붙인다).

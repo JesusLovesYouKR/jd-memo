@@ -181,6 +181,8 @@ runtimeReady.then((ok) => { env.standalone = !ok; flushVoc(); });
 initDesktop();
 initSync();
 fitAppWindowOnce();
+// 설치하는 순간에는 이 페이지가 그대로 앱 창으로 옮겨진다. 창의 크기가 자리 잡은 뒤에 맞춘다
+try { window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => { if (e.matches) setTimeout(fitAppWindowOnce, TIMING.appWindowFit); }); } catch { /* matchMedia에 addEventListener가 없는 옛 브라우저 */ }
 watchForUpdate();
 if (atOldHome()) openPop(POP.MOVE);  // 옛 주소로 열었다. 이사 안내부터 보인다. 닫으면 지난 할 일 알림이 다음 확인 때 뜬다
 maybeRemind();
