@@ -110,9 +110,11 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .doll { display: block; width: 100%; height: auto; overflow: visible; }
 .hands { position: absolute; left: var(--doll-x); top: calc(var(--ceiling) + var(--doll-y)); width: var(--doll-w); height: auto; z-index: 3; pointer-events: none; overflow: visible; }
 .lamb { position: absolute; left: var(--lamb-x); top: calc(var(--ceiling) + var(--lamb-y)); width: var(--lamb-w); height: auto; z-index: 1; overflow: visible; }
-/* js/config.js의 IMAGES에 적은 내 그림 */
+/* js/config.js의 IMAGES에 적은 그림 파일. 종이의 위쪽 가장자리에 앉는다: 아래쪽을 종이 가장자리에 맞추고 --art-sink만큼 겹친다.
+   종이 위에 그려지도록 z-index는 인형의 손(.hands)과 같다 */
 .doll-custom { display: block; width: 100%; height: auto; }
-.lamb-custom { position: absolute; left: var(--lamb-x); top: calc(var(--ceiling) + var(--lamb-y)); width: var(--lamb-w); height: auto; z-index: 1; }
+.desk.custom-doll .doll-wrap { left: var(--art-doll-x); top: auto; bottom: calc(var(--paper-overlap) - var(--art-sink)); width: var(--art-doll-w); z-index: 3; }
+.lamb-custom { position: absolute; left: var(--art-lamb-x); bottom: calc(var(--paper-overlap) - var(--art-sink)); width: var(--art-lamb-w); height: auto; z-index: 3; }
 .desk.custom-doll .hands { display: none; }
 .desk.no-lamb .lamb, .desk.no-lamb .lamb-custom { display: none; }
 .desk.no-pin #pin-btn { display: none; } /* 고정을 쓸 수 없는 휴대폰과 태블릿 */

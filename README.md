@@ -41,7 +41,7 @@
 | `manifest.webmanifest` | 설치할 때 쓰는 이름과 아이콘 목록 |
 | `manifest.mac.webmanifest` | 맥(크롬, 엣지, 사파리)에만 알려 주는 아이콘 목록(맥 모양 아이콘) |
 | `icons/` | 아이콘 PNG 10개와 원본 그림 `source.svg` |
-| `images/` | 인형과 어린 양을 내 그림으로 바꿀 때 그림을 올리는 폴더 |
+| `images/` | 인형과 어린 양의 그림 파일(테마별 인형 세 장, 어린 양 한 장) |
 | `tools/icon-maker.html` | 그림 한 장으로 아이콘 PNG 10개를 만드는 도구 |
 | `tools/dark-probe.html` | 다크 모드 실험 쪽. 같은 색과 인형을 여러 방법으로 칠해 두고, 휴대폰의 브라우저가 다크 모드에서 어느 것을 덧칠하는지 본다. 앱은 쓰지 않는다 |
 | `tools/make-single.mjs` | 앱을 HTML 한 파일로 묶는 도구(Claude 아티팩트판, 한 파일판) |
@@ -110,7 +110,7 @@
 | 색 | `css/tokens.css` | `--accent`, `--frame`, `--desk` | 테마마다 값이 있습니다 |
 | 어린 양 숨기기, 교회 절기·알림 끄기 | `js/config.js` | `FEATURES` | `true`를 `false`로 |
 | 처음 뜨는 테마 | `js/config.js` | `FIRST_THEME` | `'auto'`, `'meadow'`, `'snow'`, `'xmas'` |
-| 인형·어린 양을 내 그림으로 | `images/`, `js/config.js` | `IMAGES` | 그림을 올리고 경로를 적습니다 |
+| 인형·어린 양의 그림 | `images/`, `js/config.js`, `css/tokens.css` | `IMAGES`, `--art-…` | 그림 파일을 같은 이름으로 바꿔 올리면 그림이 바뀝니다. 아래 '인형과 어린 양의 그림' |
 | 지난 할 일을 며칠 전 것까지 살필지 | `js/config.js` | `overdueDays` | 날수를 바꿉니다 |
 | 완료한 일을 목록 아래로 모으기 | `js/config.js` | `FEATURES`의 `doneLast`, `TIMING`의 `doneSink` | 끄면 적은 순서 그대로 섞여 보입니다. `doneSink`는 완료를 누른 뒤 내려가기 시작할 때까지의 시간(밀리초)입니다. 줄이면 빨리 내려가지만, 연달아 누를 때 줄이 먼저 움직여 엉뚱한 줄을 누르기 쉬워집니다 |
 | 완료한 줄이 내려가는 모습 | `css/tokens.css` | `--sink-move`, `--sink-ease`, `--land-fade`, `--row-move`, `--drag-lift` | 완료한 줄은 떠올라(그림자 `--drag-lift`) `--sink-move` 동안 내려가고, 내려앉으면 옅은 강조색(`--accent-soft`)이 `--land-fade` 동안 비쳤다 가십니다. 다른 줄은 `--row-move` 동안 자리를 내줍니다. 기기에서 '움직임 줄이기'를 켜면 바로 옮깁니다 |
@@ -135,13 +135,25 @@
 | 화면의 글귀 | `index.html`, `js/text.js` | 바꿀 글귀 | 따옴표 안이나 태그 사이의 글만 바꿉니다 |
 | 그려진 인형·양·배경 | `index.html` | `그림:` | SVG의 `fill` 색이나 도형을 고칩니다 |
 
-### 내 그림을 쓸 때
+### 인형과 어린 양의 그림
 
-- 인형: 배경이 투명한 PNG, 세로로 긴 그림(가로 420 × 세로 636 정도), 얼굴이 위쪽에 오게 합니다. 화면에는 가로 78픽셀로 들어가고, 아래쪽은 종이 뒤로 가려집니다.
-- 어린 양: 배경이 투명한 PNG, 가로 52픽셀로 들어갑니다(가로 208 × 세로 168 정도).
-- `images/` 폴더에 올리고 `js/config.js`의 `IMAGES`에 `doll: 'images/doll.png'`처럼 적습니다.
-- 테마마다 다른 그림을 쓰려면 `doll: { meadow: 'images/doll.png', snow: 'images/doll-snow.png', xmas: 'images/doll-xmas.png' }`처럼 적습니다.
-- 경로가 틀리거나 파일이 없으면 기본 그림이 그대로 나옵니다.
+인형과 어린 양은 `images/` 폴더의 그림 파일입니다. 테마마다 인형의 포즈가 다릅니다.
+
+| 테마 | 파일 | 그림 |
+| --- | --- | --- |
+| 풀밭 | `images/doll-meadow.webp` | 기타를 치는 모습 |
+| 눈 오는 날 | `images/doll-snow.webp` | 성경을 읽는 모습 |
+| 성탄 | `images/doll-xmas.webp` | 하트를 든 모습 |
+| 모든 테마 | `images/lamb.webp` | 어린 양 |
+
+- 지금 그림은 받은 스티커 그림의 화면 캡처에서 떼어 낸 임시 그림입니다. 원본이 작아서 휴대폰에서는 조금 흐립니다. 원본 파일을 받으면 같은 이름의 파일로 바꿉니다.
+- 그림을 바꿀 때는 배경이 투명한 WebP나 PNG로 만듭니다. 인형 그림 세 장은 같은 비율의 판(지금은 가로 300 × 세로 390)에 아래를 맞춰 그립니다. 그래야 테마를 바꿔도 앉은 자리가 같습니다. 화면에는 가로 84픽셀로 들어가고 휴대폰은 그 세 배까지 촘촘하게 그리므로, 가로 600픽셀이면 넉넉합니다.
+- 같은 이름으로 덮어쓰면 다른 곳은 고칠 것이 없습니다. 파일 이름이나 형식을 바꾸면 `js/config.js`의 `IMAGES`와 `sw.js`의 `APP_FILES`를 함께 고칩니다.
+- 그림은 종이의 위쪽 가장자리에 앉습니다. 크기와 자리는 `css/tokens.css`의 `--art-doll-w`, `--art-doll-x`, `--art-lamb-w`, `--art-lamb-x`, `--art-sink`입니다. 낮은 화면과 촘촘한 배치에는 따로 적은 값이 있습니다. 그림이 그림 띠보다 높아지면 머리가 잘립니다.
+- `IMAGES`의 값을 비우면(`''`) `index.html`에 그려 둔 기본 그림이 나옵니다. 그림 파일을 읽지 못할 때도 기본 그림으로 돌아갑니다.
+- 앱 아이콘(`icons/`)은 기본 그림 그대로입니다.
+- Claude 아티팩트판에는 `tools/make-single.mjs`가 그림을 파일 안에 넣습니다.
+- `tests/art-chrome.cjs`가 봅니다.
 
 ### 의견 보내기(VoC)
 

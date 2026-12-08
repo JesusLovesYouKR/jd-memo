@@ -5,7 +5,7 @@
 export const APP = Object.freeze({
   name: '예수님 인형 메모지',  // 백업 파일 이름과 공유 제목에 쓴다. 화면의 이름은 index.html과 매니페스트에 있다
   id: 'jesus-doll-memo',       // 백업 파일 안에 적는 앱 표시
-  version: '2026-12-08.5',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
+  version: '2026-12-08.6',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
   backupVersion: 2,            // 백업 파일 형식의 판. 2부터 할 일에 state가 들어간다
 });
 
@@ -42,12 +42,15 @@ export const THEME_BY_MONTH = Object.freeze([  // 'auto'일 때 1월부터 12월
 ]);
 
 /* ───────── 그림 ─────────
-   비우면 index.html에 그려 둔 기본 그림을 쓴다. 경로 하나를 적으면 모든 테마에 그 그림을 쓴다.
-   테마마다 다르게 하려면 { meadow: 'images/doll.png', snow: 'images/doll-snow.png', xmas: 'images/doll-xmas.png' }처럼 적는다.
-   적지 않은 테마는 meadow 그림을 쓴다. 파일을 읽지 못하면 기본 그림으로 돌아간다. */
+   인형과 어린 양의 그림 파일. 테마마다 다르게 하려면 { meadow: …, snow: …, xmas: … }처럼 묶어 적고, 경로 하나만 적으면 모든 테마에 그 그림을 쓴다.
+   적지 않은 테마는 meadow 그림을 쓴다. 비우면('') index.html에 그려 둔 기본 그림을 쓰고, 파일을 읽지 못해도 기본 그림으로 돌아간다.
+   그림은 종이의 위쪽 가장자리에 앉는다. 크기와 자리는 css/tokens.css의 --art-… 값이다.
+   인형 그림 세 장은 같은 크기의 판(300×390)에 아래를 맞춰 그려 두었다. 그래서 테마를 바꿔도 앉은 자리가 같다.
+   파일을 더하거나 이름을 바꾸면 sw.js의 APP_FILES도 고친다.
+   지금 그림은 받은 스티커 그림의 화면 캡처에서 떼어 낸 임시 그림이다. 원본을 받으면 같은 이름의 파일로 바꾼다. */
 export const IMAGES = Object.freeze({
-  doll: '',  // 인형. 예: 'images/doll.png'
-  lamb: '',  // 어린 양. 예: 'images/lamb.png'
+  doll: Object.freeze({ meadow: 'images/doll-meadow.webp', snow: 'images/doll-snow.webp', xmas: 'images/doll-xmas.webp' }),  // 인형. 초원은 기타, 눈은 성경 읽기, 성탄은 하트
+  lamb: 'images/lamb.webp',  // 어린 양
 });
 
 /* ───────── 상태값 ───────── */

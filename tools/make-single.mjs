@@ -52,6 +52,17 @@ function bundleScripts(dir, entry) {
   return `(() => {\n'use strict';\n\n${parts.join('\n')}\n})();`;
 }
 
+// 스크립트에 적힌 그림 경로('images/…')를 그림 파일의 내용(data: 주소)으로 바꾼다. 한 파일로 묶은 판에는 images 폴더가 없다.
+// 파일이 없는 경로(주석 속의 예)는 그대로 둔다
+const IMAGE_PATH = /'(images\/[\w.\/-]+\.(png|webp|jpe?g|gif|svg))'/g;
+const IMAGE_TYPE = { png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml' };
+function inlineImages(script, root) {
+  return script.replace(IMAGE_PATH, (whole, file, ext) => {
+    const full = path.join(root, file);
+    return fs.existsSync(full) ? `'data:${IMAGE_TYPE[ext]};base64,${fs.readFileSync(full).toString('base64')}'` : whole;
+  });
+}
+
 export function makeSingle(kind, root = ROOT) {
   let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const blocks = html.match(SITE_ONLY) || [];
@@ -78,7 +89,7 @@ export function makeSingle(kind, root = ROOT) {
 
   const tag = '<script type="module" src="js/main.js"></script>';
   if (!html.includes(tag)) throw new Error('index.html에서 js/main.js를 부르는 줄을 찾지 못했다');
-  const script = bundleScripts(path.join(root, 'js'), 'main.js');
+  const script = inlineImages(bundleScripts(path.join(root, 'js'), 'main.js'), root);
   if (script.includes('</script')) throw new Error('스크립트 안에 </script 글자가 있어 한 파일에 넣을 수 없다');
   return html.replace(tag, () => `<script>\n${script}\n</script>`);
 }

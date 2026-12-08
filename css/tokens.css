@@ -57,6 +57,13 @@
   --lamb-w: 52px;          /* 어린 양 */
   --lamb-x: 100px;
   --lamb-y: 50px;
+  /* 그림 파일로 넣은 인형과 어린 양(js/config.js의 IMAGES)의 자리. 그림은 종이의 위쪽 가장자리에 앉는다.
+     높이는 그림의 비율을 따른다(인형 그림은 300×390이라 너비의 1.3배). 그림 띠(--scene-h + --ceiling)보다 높아지면 머리가 잘린다 */
+  --art-doll-w: 84px;      /* 인형 그림의 너비 */
+  --art-doll-x: 12px;      /* 인형 그림의 왼쪽 자리 */
+  --art-lamb-w: 46px;      /* 어린 양 그림 */
+  --art-lamb-x: 100px;
+  --art-sink: 6px;         /* 그림의 아래쪽이 종이의 위쪽 가장자리 밑으로 겹치는 높이 */
   --ctrl-top: 10px;        /* 고정·설정 버튼의 자리. 천장과 상관없이 창 위쪽에서 잰다 */
   --ctrl-right: 12px;
   /* 십자가와 성탄의 별을 index.html에 그려 둔 자리에서 옮기는 만큼(가로 세로, 그림의 좌표). 보통은 옮기지 않는다.
@@ -119,7 +126,7 @@
 }
 /* 낮은 창: 천장을 줄여 목록이 들어갈 자리를 지킨다 */
 @media (max-height: 560px) {
-  :root { --ceiling: 8px; }
+  :root { --ceiling: 8px; --art-doll-w: 76px; --art-lamb-x: 92px; }  /* 그림 띠가 낮아지는 만큼 인형 그림도 줄인다 */
 }
 /* ── 촘촘한 배치: 컴퓨터에서 고정해 띄운 작은 창, 그리고 낮게 줄인 창 ──
    일하는 화면 한쪽에 작게 띄워 두는 창이다. 위쪽 그림과 여백, 글자, 누르는 것의 크기를 줄여 할 일이 많이 보이게 한다.
@@ -132,6 +139,7 @@
   :root {
     --text: 14px; --text-edit: 14px; --text-input: 14px; --text-ui: 12.5px; --text-small: 11.5px; --text-title: 16px; --text-btn: 13.5px;
     --ceiling: 16px; --scene-h: 70px; --doll-w: 54px; --doll-x: 10px; --doll-y: 3px; --lamb-w: 36px; --lamb-x: 68px; --lamb-y: 34px;
+    --art-doll-w: 60px; --art-doll-x: 8px; --art-lamb-w: 32px; --art-lamb-x: 72px; --art-sink: 5px;
     --ctrl-top: 6px; --ctrl-right: 8px;
     --cross-move-meadow: -134px 7px; --cross-move-snow: -120px 7.5px; --cross-move-xmas: -160px 22px; --star-move-xmas: 0px 28px;  /* 어린 양과 버튼 사이의 빈 자리로 */
     --paper-gap: 6px; --paper-overlap: 8px; --paper-radius: 14px; --panel-gap: 10px; --panel-foot: 8px; --tabs-pad: 8px; --stack-gap: 6px; --prog-gap: 4px;

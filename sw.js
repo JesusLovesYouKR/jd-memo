@@ -18,6 +18,7 @@ const APP_FILES = [
   './js/nav.js', './js/keys.js', './js/reorder.js', './js/pin.js', './js/update.js', './js/voc.js', './js/diag.js',
   './manifest.webmanifest', './manifest.mac.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/small-16.png', './icons/small-32.png',
+  './images/doll-meadow.webp', './images/doll-snow.webp', './images/doll-xmas.webp', './images/lamb.webp',
 ];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const HOME = new URL('./', self.location).pathname;  // 메모지가 놓인 폴더. 예: /jesus-doll-memo/

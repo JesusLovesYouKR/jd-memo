@@ -71,7 +71,7 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
     // 휴대폰 브라우저는 누른 요소 위에 네모(안드로이드 크롬은 하늘색)를 칠한다. 버튼이 아닌 것(인형, 어린 양, 십자가, 할 일 글자)까지 꺼져 있어야 한다.
     // 그 네모 자체는 진짜 휴대폰에서만 그려지므로 여기서는 값만 본다
     await page.evaluate(() => { const j = window.__jdm; j.fn.addItem(j.ui.day, '네모 점검', Date.now()); j.fn.render(); }); await page.waitForTimeout(150);
-    const hl = await page.evaluate(() => ['#doll-wrap', 'svg.doll', 'svg.lamb', '.cross', '.cross-hit', '.row .txt', '.row .chk', '#set-btn'].map((q) => { const n = [...document.querySelectorAll(q)].find((x) => x.getBoundingClientRect().width > 0); return n ? [q, getComputedStyle(n).webkitTapHighlightColor] : [q, '없음']; }));
+    const hl = await page.evaluate(() => ['#doll-wrap', '.doll-custom', '.lamb-custom', '.cross', '.cross-hit', '.row .txt', '.row .chk', '#set-btn'].map((q) => { const n = [...document.querySelectorAll(q)].find((x) => x.getBoundingClientRect().width > 0); return n ? [q, getComputedStyle(n).webkitTapHighlightColor] : [q, '없음']; }));
     const clear = (c) => c === 'transparent' || /^rgba\(\s*0,\s*0,\s*0,\s*0\)$/.test(c);
     check('누른 곳에 브라우저의 네모가 칠해지지 않는다(인형, 어린 양, 십자가, 할 일 글자, 버튼)', hl.every(([, c]) => clear(c)), hl.filter(([, c]) => !clear(c)).map((x) => x.join(' ')).join(' ; '));
     const ring = await page.evaluate(() => { const d = document.getElementById('doll-wrap'), c = getComputedStyle(d); return { outline: c.outlineStyle, active: document.activeElement === d }; });
@@ -115,7 +115,7 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
 
     /* ── 4. 어린 양과 십자가 ── */
     const lamb = new Set();
-    for (let i = 0; i < lambRefs.length; i++) { await page.click('svg.lamb', { force: true }); await page.waitForTimeout(150); lamb.add(await toast(page)); }
+    for (let i = 0; i < lambRefs.length; i++) { await page.click('.lamb-custom', { force: true }); await page.waitForTimeout(150); lamb.add(await toast(page)); }
     check(`어린 양을 누르면 선한 목자의 한마디가 나온다(${lambRefs.length}가지)`, lamb.size === lambRefs.length && [...lamb].every((t) => lambRefs.some((r) => t.endsWith(`(${r}에서)`))), [...lamb].map((t) => t.slice(-16)).join(' | '));
     const cross = new Set(); const pt = await crossPoint(page);
     for (let i = 0; i < crossRefs.length; i++) { await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(150); cross.add(await toast(page)); }
@@ -202,7 +202,7 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
   {
     const { ctx, page } = await open(server.url, {}, { edit: (t) => t.replace('story: true,', 'story: false,') });
     await tapDoll(page, TAPS); await page.waitForTimeout(GAP + 250);
-    await page.click('svg.lamb', { force: true }); await page.waitForTimeout(150);
+    await page.click('.lamb-custom', { force: true }); await page.waitForTimeout(150);
     const off = { story: await storyOpen(page), toast: await toast(page), bounce: await page.evaluate(() => document.getElementById('doll-wrap').classList.contains('bounce')) };
     await page.click('#set-btn'); await page.waitForTimeout(200);
     check('FEATURES.story를 끄면 인형은 뛰기만 하고 설정 창에서도 사라진다', !off.story && off.toast === '' && off.bounce && !(await page.evaluate(() => !!document.querySelector('#pop [data-act="story"]'))), JSON.stringify(off));

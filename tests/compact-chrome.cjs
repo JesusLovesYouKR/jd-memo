@@ -28,13 +28,14 @@ const measure = (win) => {
   const list = box('#todo-list'), rows = [...d.querySelectorAll('#todo-list .row')].map((r) => r.getBoundingClientRect());
   const hit = [...d.querySelectorAll('.cross-hit')].find((n) => n.getBoundingClientRect().width > 0), hb = hit && hit.getBoundingClientRect();
   const top = hb && d.elementFromPoint(hb.left + hb.width / 2, hb.top + hb.height / 2);
-  const hands = box('.hands'), paper = box('.paper'), star = [...d.querySelectorAll('.scene-xmas .hang .sticker')].map((n) => n.getBoundingClientRect()).find((r) => r.width > 0);
+  const dollBox = box('#doll-wrap'), paper = box('.paper'), star = [...d.querySelectorAll('.scene-xmas .hang .sticker')].map((n) => n.getBoundingClientRect()).find((r) => r.width > 0);
   return {
     inner: [w.innerWidth, w.innerHeight], pip: w.matchMedia('(display-mode: picture-in-picture)').matches,
     scene: px(box('.scene').height), tab: px(box('.tab').height), row: rows.length ? px(rows[0].height) : 0, input: px(box('#todo-input').height), doll: px(box('#doll-wrap').width),
     shown: rows.filter((r) => r.top >= list.top - 1 && r.bottom <= list.bottom + 1).length,
     crossFree: !!top && !!top.closest('.cross'), crossIn: !!hb && hb.top >= 0 && hb.bottom <= box('.scene').bottom,
-    handsOnEdge: !!hands && hands.top < paper.top && hands.bottom > paper.top, starTop: star ? px(star.top) : null,
+    // 인형 그림이 종이의 위쪽 가장자리에 앉아 있고(아래쪽이 가장자리 바로 밑), 머리가 창 위로 잘리지 않는다
+    dollSeated: !!dollBox && dollBox.bottom > paper.top && dollBox.bottom <= paper.top + 8 && dollBox.top >= 0, dollTop: dollBox ? px(dollBox.top) : null, starTop: star ? px(star.top) : null,
     overflowX: d.documentElement.scrollWidth > w.innerWidth,
   };
 };
@@ -55,13 +56,13 @@ const measure = (win) => {
   {
     const { ctx, page } = await open({ viewport: { width: 440, height: 752 } });
     await fill(page, TODOS); roomy = await page.evaluate(measure);
-    check('컴퓨터의 보통 창(440×752)은 예전 크기 그대로다', roomy.scene === 128 && roomy.tab === 36 && near(roomy.row, 44) && roomy.input === 40 && roomy.doll === 78, JSON.stringify(roomy));
+    check('컴퓨터의 보통 창(440×752)은 예전 크기 그대로다', roomy.scene === 128 && roomy.tab === 36 && near(roomy.row, 44) && roomy.input === 40 && roomy.doll === 84 && roomy.dollSeated, JSON.stringify(roomy));
     await ctx.close();
   }
-  for (const [name, vp, want] of [['휴대폰(390×844)', { width: 390, height: 844 }, { scene: 128, tab: 40, row: 44 }], ['눕힌 휴대폰(667×375)', { width: 667, height: 375 }, { scene: 108, tab: 40, row: 44 }]]) {
+  for (const [name, vp, want] of [['휴대폰(390×844)', { width: 390, height: 844 }, { scene: 128, tab: 40, row: 44, doll: 84 }], ['눕힌 휴대폰(667×375)', { width: 667, height: 375 }, { scene: 108, tab: 40, row: 44, doll: 76 }]]) {
     const { ctx, page } = await open({ viewport: vp, hasTouch: true, isMobile: true });
     await fill(page, TODOS); const m = await page.evaluate(measure);
-    check(`${name}은 낮아도 촘촘해지지 않는다(손가락으로 누르는 크기 그대로)`, m.scene === want.scene && m.tab === want.tab && near(m.row, want.row) && m.doll === 78, JSON.stringify(m));
+    check(`${name}은 낮아도 촘촘해지지 않는다(손가락으로 누르는 크기 그대로)`, m.scene === want.scene && m.tab === want.tab && near(m.row, want.row) && m.doll === want.doll && m.dollSeated, JSON.stringify(m));
     await ctx.close();
   }
 
@@ -69,9 +70,9 @@ const measure = (win) => {
   {
     const { ctx, page } = await open({ viewport: { width: 384, height: 470 } });
     await fill(page, TODOS); const m = await page.evaluate(measure);
-    check('낮은 창(384×470): 그림 띠 86px, 탭 28px, 줄 32px, 입력 칸 32px, 인형 54px', m.scene === 86 && m.tab === 28 && near(m.row, 32) && m.input === 32 && m.doll === 54, JSON.stringify(m));
+    check('낮은 창(384×470): 그림 띠 86px, 탭 28px, 줄 32px, 입력 칸 32px, 인형 그림 60px', m.scene === 86 && m.tab === 28 && near(m.row, 32) && m.input === 32 && m.doll === 60, JSON.stringify(m));
     check('낮은 창: 한 화면에 할 일이 일곱 줄 넘게 보인다(예전에는 세 줄)', m.shown >= 7, `${m.shown}줄`);
-    check('낮은 창: 인형의 손이 종이 가장자리에 걸친다', m.handsOnEdge);
+    check('낮은 창: 인형이 종이 가장자리에 앉아 있고 머리가 잘리지 않는다', m.dollSeated, JSON.stringify({ top: m.dollTop }));
     check('낮은 창: 가로로 넘치지 않는다', !m.overflowX);
     const h0 = await page.evaluate(() => document.querySelector('#todo-list .row').getBoundingClientRect().height);
     await page.locator('#todo-list .row [data-act="edit"]').first().click(); await page.waitForTimeout(150);
@@ -81,7 +82,7 @@ const measure = (win) => {
     await page.screenshot({ path: path.join(OUT, '낮은 창 384x470.png') });
     await page.setViewportSize({ width: 384, height: 600 }); await page.waitForTimeout(200);
     const tall = await page.evaluate(measure);
-    check('같은 창을 560px보다 높이면 보통 배치로 돌아온다', near(tall.row, 44) && tall.tab === 36 && tall.doll === 78, JSON.stringify(tall));
+    check('같은 창을 560px보다 높이면 보통 배치로 돌아온다', near(tall.row, 44) && tall.tab === 36 && tall.doll === 84, JSON.stringify(tall));
     await ctx.close();
   }
 
@@ -114,9 +115,9 @@ const measure = (win) => {
     const before = await page.evaluate(measure);
     await page.click('#pin-btn'); await page.waitForTimeout(800);
     const m = await page.evaluate(`(${measure})(window.documentPictureInPicture.window)`);
-    check('고정하기 전의 창(높이 676px)은 보통 배치다', near(before.row, 44) && before.doll === 78, JSON.stringify(before));
-    check('떠 있는 작은 창은 같은 높이에서도 촘촘한 배치다', m.pip && m.inner[1] > 560 && m.scene === 86 && m.tab === 28 && near(m.row, 32) && m.doll === 54, JSON.stringify(m));
-    check('떠 있는 작은 창: 인형의 손이 종이에 걸치고, 십자가가 가리지 않는다', m.handsOnEdge && m.crossFree && m.crossIn, JSON.stringify(m));
+    check('고정하기 전의 창(높이 676px)은 보통 배치다', near(before.row, 44) && before.doll === 84, JSON.stringify(before));
+    check('떠 있는 작은 창은 같은 높이에서도 촘촘한 배치다', m.pip && m.inner[1] > 560 && m.scene === 86 && m.tab === 28 && near(m.row, 32) && m.doll === 60, JSON.stringify(m));
+    check('떠 있는 작은 창: 인형이 종이 가장자리에 앉아 있고, 십자가가 가리지 않는다', m.dollSeated && m.crossFree && m.crossIn, JSON.stringify(m));
     const used = await page.evaluate(async () => {
       const d = window.documentPictureInPicture.window.document, wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const inp = d.getElementById('todo-input'); inp.value = '작은 창에서 적는 일'; d.querySelector('[data-act="add"]').click(); await wait(250);
@@ -131,7 +132,7 @@ const measure = (win) => {
     await page.screenshot({ path: path.join(OUT, '원래 창의 안내.png') });
     await page.evaluate(() => window.documentPictureInPicture.window.close()); await page.waitForTimeout(500);
     const back = await page.evaluate(measure);
-    check('작은 창을 닫으면 원래 창은 보통 배치로 돌아온다', near(back.row, 44) && back.doll === 78 && !back.pip, JSON.stringify(back));
+    check('작은 창을 닫으면 원래 창은 보통 배치로 돌아온다', near(back.row, 44) && back.doll === 84 && !back.pip, JSON.stringify(back));
     await ctx.close();
   }
 
