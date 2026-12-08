@@ -1,4 +1,4 @@
-// 그림. 인형과 어린 양을 js/config.js의 IMAGES에 적은 그림 파일로 바꾸고, 화면의 인형으로 앱 아이콘을 그린다.
+// 그림. 인형과 어린 양을 js/config.js의 IMAGES에 적은 그림 파일로 바꾸고, 같은 인형으로 앱 아이콘을 그린다.
 // 위쪽 그림의 십자가를 누르면 말씀 한 줄을 띄운다.
 // 기본 그림은 index.html에 SVG로 그려져 있다.
 
@@ -47,22 +47,40 @@ export function showVerse() {
 
 /* ───────── 아이콘 그리기 ─────────
    설치한 Claude 앱의 Dock 아이콘에 쓴다. 사이트판의 아이콘은 icons/ 폴더의 PNG이고 tools/icon-maker.html로 만든다. */
-// 아이콘 원본 그림. icons/source.svg와 같은 구도를 화면의 인형 그림으로 다시 만든다
-function iconArt() {
-  const doll = dollSvg.cloneNode(true); doll.querySelectorAll('.acc-snow').forEach((n) => n.remove());
+// 그림 파일을 SVG 안에 넣을 수 있는 data URL로 바꾼다(그림으로 읽는 SVG는 다른 파일을 불러오지 못한다). 읽지 못하는 그림이면 ''
+function asDataUrl(src) {
+  if (!src) return Promise.resolve('');
+  const read = src.startsWith('data:') ? Promise.resolve(src) : fetch(src).then((res) => (res.ok ? res.blob() : null)).then((blob) => (blob ? new Promise((resolve) => {
+    const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => resolve(''); r.readAsDataURL(blob);
+  }) : ''));
+  const opens = (url) => new Promise((resolve) => { if (!url) { resolve(''); return; } const i = new Image(); i.onload = () => resolve(url); i.onerror = () => resolve(''); i.src = url; });
+  return read.then(opens).catch(() => '');
+}
+// 아이콘 원본 그림. icons/source.svg와 같은 구도다.
+// pic(인형 그림의 data URL)이 있으면 그 그림을 메모지 뒤에 놓고, 없으면 그려 둔 기본 인형과 메모지에 올린 두 손을 그린다
+function iconArt(pic) {
+  let doll, hands = '';
+  if (pic) {
+    const p = ICON.pic;
+    doll = `<image x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMin meet" href="${pic}"/>`;
+  } else {
+    const drawn = dollSvg.cloneNode(true); drawn.querySelectorAll('.acc-snow').forEach((n) => n.remove());
+    doll = '<ellipse cx="512" cy="812" rx="262" ry="26" fill="#1E1810" opacity=".10"/><g transform="translate(155 140.6) scale(5.1)">' + drawn.innerHTML + '</g>';
+    hands = '<g fill="#F7E7CE" stroke="#E2CDAA" stroke-width="5"><ellipse cx="303" cy="802" rx="44" ry="39"/><ellipse cx="721" cy="802" rx="44" ry="39"/></g>';
+  }
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">'
     + '<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D8F2"/><stop offset="1" stop-color="#E1F2EE"/></linearGradient>'
     + '<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFEFA"/><stop offset="1" stop-color="#FAF1DE"/></linearGradient></defs>'
-    + '<rect width="1024" height="1024" fill="url(#a)"/><ellipse cx="512" cy="812" rx="262" ry="26" fill="#1E1810" opacity=".10"/>'
-    + '<g transform="translate(155 140.6) scale(5.1)">' + doll.innerHTML + '</g>'
+    + '<rect width="1024" height="1024" fill="url(#a)"/>' + doll
     + '<rect x="-40" y="806" width="1104" height="300" fill="url(#b)"/><path d="M-40 806h1104" stroke="#1E1810" stroke-opacity=".10" stroke-width="5"/>'
     + '<path d="M44 852h936" fill="none" stroke="#DCCBAE" stroke-width="9" stroke-dasharray="30 24" stroke-linecap="round"/>'
-    + '<g fill="#F7E7CE" stroke="#E2CDAA" stroke-width="5"><ellipse cx="303" cy="802" rx="44" ry="39"/><ellipse cx="721" cy="802" rx="44" ry="39"/></g></svg>';
+    + hands + '</svg>';
 }
 // PNG(data URL)로 끝나는 약속을 돌려준다. shape는 ICON_SHAPE 값
+// 테마가 무엇이든 풀밭 테마의 인형 그림으로 그린다. 아이콘은 테마를 따라 바뀌지 않는다
 export function drawIcon(size, shape) {
   size = size || ICON.size; shape = shape || ICON_SHAPE.MAC;
-  return new Promise((resolve) => {
+  return asDataUrl(artFor(IMAGES.doll, 'meadow')).then((pic) => new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
       try {
@@ -81,6 +99,6 @@ export function drawIcon(size, shape) {
       } catch { resolve(null); }
     };
     img.onerror = () => resolve(null);
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconArt());
-  });
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconArt(pic));
+  }));
 }

@@ -88,8 +88,9 @@ const FILES = [
   { name: 'small-32.png',         size: 32,   shape: 'tile', small: true, use: '브라우저 탭(고해상도), 윈도우 작업 표시줄' },
   { name: 'small-48.png',         size: 48,   shape: 'tile', small: true, use: '윈도우 작업 표시줄과 시작 메뉴' },
 ];
-// 작은 아이콘에 쓰는 자리: 그림의 한 변을 1로 볼 때 [왼쪽, 위, 한 변]. 기본 그림에서 고리부터 수염까지 얼굴이 들어오는 자리다
-const SMALL_CROP = [0.21, 0.17, 0.58];
+// 작은 아이콘에 쓰는 자리: 그림의 한 변을 1로 볼 때 [왼쪽, 위, 한 변]. 기본 그림에서 머리 위부터 수염 아래까지 얼굴이 들어오는 자리다.
+// 기본 그림(icons/source.svg)에서 인형의 자리나 크기를 바꾸면 이 값도 함께 맞춘다
+const SMALL_CROP = [0.225, 0.135, 0.53];
 const $ = (id) => document.getElementById(id);
 let source = null; // 지금 고른 그림(HTMLImageElement)
 

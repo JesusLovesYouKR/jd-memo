@@ -5,7 +5,7 @@
 export const APP = Object.freeze({
   name: '예수님 인형 메모지',  // 백업 파일 이름과 공유 제목에 쓴다. 화면의 이름은 index.html과 매니페스트에 있다
   id: 'jesus-doll-memo',       // 백업 파일 안에 적는 앱 표시
-  version: '2026-12-08.7',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
+  version: '2026-12-08.8',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
   backupVersion: 2,            // 백업 파일 형식의 판. 2부터 할 일에 state가 들어간다
 });
 
@@ -157,9 +157,9 @@ export const KEYS = Object.freeze({
 });
 
 /* ───────── 설치한 앱의 첫 창(사이트판, 크롬·엣지) ─────────
-   설치한 앱을 처음 열 때 창을 한 번 작은 크기로 맞춘다(크기는 css/tokens.css의 --app-w, --app-h). 그 뒤에는 쓰는 사람이 바꾼 크기를 건드리지 않는다.
+   설치한 앱을 처음 열 때 창을 한 번 메모지 크기로 맞춘다(크기는 css/tokens.css의 --app-w, --app-h). 그 뒤에는 쓰는 사람이 바꾼 크기를 건드리지 않는다.
    fit은 맞춘 크기의 차례다. 기본 크기를 바꾸고 이미 설치한 창에도 한 번 적용하려면 숫자를 올린다 */
-export const APP_WINDOW = Object.freeze({ fit: '2' });
+export const APP_WINDOW = Object.freeze({ fit: '3' });
 
 /* ───────── 이사: 메모지의 주소가 바뀌었을 때 ─────────
    브라우저는 적어 둔 내용을 주소마다 따로 저장한다. 주소를 옮기면 옛 주소에 적어 둔 할 일과 메모는 새 주소로 따라가지 않는다.
@@ -282,7 +282,7 @@ export const LUNAR_MONTHS = Object.freeze({
 });
 
 /* ───────── 아이콘 그리기 ─────────
-   설치한 Claude 앱의 Dock 아이콘을 화면의 인형으로 그릴 때 쓰는 값. tools/icon-maker.html과 같은 값이다. */
+   설치한 Claude 앱의 Dock 아이콘을 그릴 때 쓰는 값. tools/icon-maker.html, icons/source.svg와 같은 값이다. */
 export const ICON = Object.freeze({
   base: 1024,         // 아래 숫자의 기준 크기
   size: 512,          // 그리는 크기
@@ -291,6 +291,7 @@ export const ICON = Object.freeze({
   macRadius: 185.4,   // 맥 틀: 모서리 반지름
   macShadowBlur: 22,
   macShadowDrop: 11,
+  pic: Object.freeze({ x: 205, y: 150, w: 723, h: 940 }),  // 인형 그림(IMAGES.doll의 meadow)을 아이콘 안에 놓는 자리. icons/source.svg의 image와 같은 값
 });
 
 /* ───────── 설치한 Claude 앱의 창을 처음 놓는 자리 ───────── */

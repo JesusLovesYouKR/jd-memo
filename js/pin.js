@@ -181,14 +181,20 @@ export function requestClaudeInstall() {
 }
 
 /* ───────── 브라우저에서 설치한 앱(사이트판) ───────── */
-// 처음 열 때 한 번, 창을 작은 크기로 맞춘다. 메모지가 들어가는 자리가 --app-w × --app-h가 되도록 제목 표시줄과 테두리만큼 더한다.
+// 처음 열 때 한 번, 창을 메모지 크기로 맞춘다. 메모지가 들어가는 자리가 --app-w × --app-h가 되도록 제목 표시줄과 테두리만큼 더한다.
+// 화면(작업 표시줄을 뺀 자리)이 그보다 작으면 화면에 들어가는 만큼만 열고, 창이 화면 아래나 오른쪽으로 넘어가면 보이는 자리로 옮긴다.
 // 맞췄다는 표시에는 그 크기의 차례(APP_WINDOW.fit)를 적는다. 차례가 다르면(예전 크기로 맞춘 창) 한 번 다시 맞춘다.
 // 설치하는 순간에는 페이지가 새로 열리지 않고 창만 앱 창으로 바뀐다. 그때에도 부른다(js/main.js)
 export function fitAppWindowOnce() {
   if (window.__JDM_STANDALONE__ !== true || LS.get(KEYS.sized) === APP_WINDOW.fit || !inAppWindow()) return;
   try {
     const frame = (outer, inner) => { const d = outer - inner; return d > 0 && d < 160 ? d : 0; };  // 확대해서 보는 창처럼 값이 어긋나면 더하지 않는다
-    window.resizeTo(cssPx('--app-w') + frame(window.outerWidth, window.innerWidth), cssPx('--app-h') + frame(window.outerHeight, window.innerHeight));
+    const s = window.screen, room = (n) => (n > 0 ? n : Infinity), left = s.availLeft || 0, top = s.availTop || 0;
+    const w = Math.min(cssPx('--app-w') + frame(window.outerWidth, window.innerWidth), room(s.availWidth));
+    const h = Math.min(cssPx('--app-h') + frame(window.outerHeight, window.innerHeight), room(s.availHeight));
+    window.resizeTo(w, h);
+    const overX = window.screenX + w - (left + room(s.availWidth)), overY = window.screenY + h - (top + room(s.availHeight));
+    if (overX > 0 || overY > 0) window.moveTo(Math.max(left, window.screenX - Math.max(0, overX)), Math.max(top, window.screenY - Math.max(0, overY)));
     LS.set(KEYS.sized, APP_WINDOW.fit);
   } catch { /* 크기를 바꿀 수 없는 창 */ }
 }

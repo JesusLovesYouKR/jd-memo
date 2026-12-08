@@ -18,7 +18,7 @@
 | `compact-chrome.cjs` | 촘촘한 배치. 컴퓨터의 보통 창과 휴대폰·눕힌 휴대폰은 예전 크기 그대로인지, 컴퓨터의 낮은 창(384×470)에서 그림 띠·탭·줄·입력 칸이 줄어 할 일이 일곱 줄 넘게 보이는지, 고정해 띄운 진짜 작은 창(Document Picture-in-Picture)이 높이와 상관없이 촘촘하고 그 안에서 적고 완료할 수 있는지, 촘촘한 배치에서 인형의 손이 종이에 걸치고 십자가가 버튼에 가리지 않고 눌리는지(테마 세 가지, 폭 300·384·520), 성탄의 별이 잘리지 않는지, 고치는 동안 줄이 늘어나지 않는지, 원래 창의 안내 글 | Node, `playwright`, 크롬 |
 | `move-chrome.cjs` | 이사 안내. `js/config.js`의 `MOVE.to`(새 주소)가 비어 있으면 옛 주소에서 열어도 아무 일도 없는지, 새 주소가 적혀 있으면 옛 주소에서 열 때 이사 안내가 먼저 뜨고 링크가 새 주소를 새 창으로 여는지, '백업 저장'을 눌러도 안내가 닫히지 않고 파일에 적어 둔 할 일이 들어 있는지, 안내가 떠 있는 동안 지난 할 일 알림이 끼어들지 않다가 닫으면 뜨는지, 설정 창 맨 위에도 안내가 있는지, 새 주소와 localhost에는 안내가 없는지, 옛 주소에서 받은 백업을 새 주소에서 불러오면 할 일이 그대로 보이고 새로 고쳐도 남는지, 안내 창이 휴대폰·작은 휴대폰·컴퓨터의 작은 창에서 화면 안에 있는지. 옛 주소와 새 주소는 진짜로 열지 않고 그 주소로 가는 요청을 저장소의 파일로 돌려 준다 | Node, `playwright`, 크롬 |
 | `art-chrome.cjs` | 인형과 어린 양의 그림. 테마마다 제 그림 파일이 뜨는지(풀밭·눈·성탄), 인형 그림 세 장의 크기가 같은지, 그려 둔 기본 그림과 인형의 손은 숨는지, 그림이 종이의 위쪽 가장자리에 앉고 머리가 잘리거나 버튼을 가리지 않는지(컴퓨터의 보통 창, 휴대폰, 작은 휴대폰, 눕힌 휴대폰, 컴퓨터의 작은 창과 좁은 작은 창, 태블릿에서 테마 세 가지), 그림을 눌러도 인형이 뛰고 어린 양이 한마디를 건네는지, 그림 파일을 받지 못하면 기본 그림으로 돌아가는지, 그림 파일이 `sw.js`의 `APP_FILES`에 있고 가벼운지, 한 파일로 묶은 판에 그림이 들어 있고 읽히는지 | Node, `playwright`, 크롬 |
-| `app-window-chrome.cjs` | 설치한 앱의 창(진짜 창을 띄운다). 처음 열면 메모지가 들어가는 자리가 `--app-w` × `--app-h`로 맞춰지고 촘촘한 배치로 열리는지, 메모지가 창을 가득 채우는지, 그 뒤에는 쓰는 사람이 바꾼 크기를 건드리지 않는지, 560px보다 높이면 메모지가 제 크기로 가운데에 놓이는지, 예전 크기로 맞춘 창은 한 번 새 크기로 맞춰지는지, 설치하는 순간에도 맞추는지, 브라우저의 탭에서는 창 크기에 손대지 않는지 | Node, `playwright`, 크롬, 화면(없으면 `xvfb-run`) |
+| `app-window-chrome.cjs` | 설치한 앱의 창(진짜 창을 띄운다). 처음 열면 메모지가 들어가는 자리가 `--app-w` × `--app-h`로 맞춰지고 보통 배치로 열리는지, 메모지가 창을 가득 채우는지, 그 뒤에는 쓰는 사람이 바꾼 크기를 건드리지 않는지, 넓히면 메모지가 제 크기로 가운데에 놓이고 560px 이하로 낮추면 촘촘한 배치로 가득 채우는지, 예전 크기 두 가지로 맞춘 창은 한 번 새 크기로 맞춰지는지, 화면이 낮으면 화면에 들어가는 높이로 열고 아래로 넘어간 창을 옮기는지, 설치하는 순간에도 맞추는지, 브라우저의 탭에서는 창 크기에 손대지 않는지 | Node, `playwright`, 크롬, 화면(없으면 `xvfb-run`) |
 | `robust-chrome.cjs` | 험하게 쓸 때. 창 두 개에서 번갈아 적어도 서로 덮어쓰지 않는지(할 일, 메모, 지운 줄, 알림을 놓친 경우), 깨진 저장 내용, 백업이 아닌 파일과 모양이 틀린 백업, HTML처럼 생긴 글·이모지·긴 글·빈 글, 고치다가 비우기, 5만 자 메모, 좁고 낮은 화면 4가지(320×568, 280×653, 667×375, 568×320)에서 탭·달력의 모든 날·설정 창·알림 장이 눌리는 자리에 있는지, 켜 둔 채 자정이 지나는 것(해 넘김), 빠른 연타, 저장소가 막힌 브라우저, 1,000일 치(8,000개)가 쌓였을 때의 여는 시간과 합치는 시간. `AXE` 환경 변수에 axe-core의 `axe.min.js` 경로를 주면 접근성도 본다(테마 세 가지 × 할 일·알림 장·달력·메모지·설정 창) | Node, `playwright`, 크롬, (접근성은 `axe-core`) |
 | `limits-chrome.cjs` | 넘칠 때. 할 일 40개(200자짜리 포함)를 적어도 메모지 밖으로 넘치지 않고 목록만 안에서 굴러가는지(고정 창 크기, 휴대폰, 낮은 창), 지난 할 일이 40개일 때의 알림 장, 하루치가 가득 차면(`LIMITS.itemsPerDay`) 더 적히지 않고 알림 띠가 뜨며 적던 글이 남는지, 그 수를 넘은 날을 다시 열어도 잘려 나가지 않는지(`itemsPerDayStored`), 오늘이 가득 찼을 때의 '오늘로'와 '모두 오늘로', 브라우저 저장소가 가득 차 저장하지 못할 때 할 일 탭에서도 알리는지 | Node, `playwright`, 크롬 |
 | `pin-shape-chrome.cjs` | 고정했을 때의 창. Claude 아티팩트판에 가짜 Claude 데스크톱 창(설명서의 규칙을 따르는 `claude.use('desktop')`)을 붙여, 고정하면 윤곽 창 옵션을 한 번만 보내는지, 창이 다시 만들어진 뒤 바탕 없이 그리는지(바탕 없이 찍은 스크린샷에서 둥근 사각형 밖은 모두 비고 안은 모두 차 있는지, 테마 세 가지·설정 창·알림·배율 2), 끄는 자리와 누르는 자리(크롬의 계산을 흉내), 창 내리기, 창 닫기(닫기를 청하고, 닫히지 않으면 잠시 뒤 창을 내리는지), 풀기, 권한 거절, 예전 Claude 앱, 새 판 뒤의 상태. 사이트판의 떠 있는 창을 메모지가 가득 채우는지도 본다 | Node, `playwright`, 크롬 |
@@ -26,6 +26,7 @@
 | `remind-setting-chrome.cjs` | 설정 창의 '지난 할 일'. 켜 두기·꺼 두기가 저장되고 다음 날 처음 열 때 스스로 뜨는지 안 뜨는지, '지난 할 일 보기'가 설정 창을 닫고 할 일 탭에서 알림 장을 여는지, 남은 것이 없으면 알림 띠로 알리는지, 이 항목이 없는 예전 설정을 켜 두기로 읽는지, `FEATURES.reminder`를 끄면 설정 창에서 사라지는지. 설정 창을 테마 세 가지와 휴대폰·낮은 창에서 찍는다 | Node, `playwright`, 크롬 |
 | `holidays.mjs` | 한국의 공휴일·명절 계산. 2025~2027년 정부 발표(월력요항)와 2028~2030년 규칙으로 계산한 쉬는 날, 음력 표를 한국천문연구원 자료와 맞춰 본다. 브라우저가 필요 없다 | Node |
 | `upgrade-chrome.cjs` | 예전 커밋을 쓰던 브라우저가 지금 폴더의 새 판으로 올라오는지, 적어 둔 내용이 남는지 | Node, `playwright`, 크롬, git |
+| `icons-chrome.cjs` | 아이콘. `icons/`의 PNG 10개와 매니페스트·`index.html`에 적힌 크기, PNG가 `icons/source.svg`로 만든 그림과 같은지(원본만 고치고 PNG를 안 바꾼 경우), 가득 찬 아이콘에 투명한 곳이 없고 인형이 가운데 80% 원 안에 있는지, 작은 아이콘에 얼굴이 크게 들어오는지, 앱이 스스로 그리는 아이콘(설치한 Claude 앱의 Dock 아이콘)이 사이트판과 한 파일로 묶은 판에서 `icons/`와 같은 그림인지, 테마를 바꿔도 같은지, 인형 그림을 읽지 못하면 그려 둔 인형으로 그리는지, 받아 두는 아이콘이 가벼운지. `--write`를 붙이면 PNG를 다시 만들어 `icons/`에 적는다 | Node, `playwright`, 크롬(`--write`는 `pngquant`가 있으면 색 수를 줄인다) |
 | `icon-sheet.py` | `icons/`의 PNG를 기기마다 잘리고 줄어드는 모양으로 그린 한 장 | Python, Pillow |
 
 ## 돌리는 법
@@ -47,14 +48,15 @@ node tests/today-chrome.cjs /tmp/jdm-today                  # '오늘' 버튼: �
 node tests/compact-chrome.cjs /tmp/jdm-compact              # 촘촘한 배치: 컴퓨터의 작은 창에서 할 일이 많이 보이는지
 node tests/move-chrome.cjs /tmp/jdm-move                    # 이사 안내: 옛 주소의 내용을 새 주소로 옮길 수 있는지
 node tests/art-chrome.cjs /tmp/jdm-art                      # 인형과 어린 양의 그림: 테마별 그림, 앉은 자리, 못 받았을 때
-xvfb-run -a node tests/app-window-chrome.cjs /tmp/jdm-app-window   # 설치한 앱의 첫 창: 크기, 촘촘한 배치, 가득 채우기(화면이 있으면 xvfb-run 없이)
+xvfb-run -a node tests/app-window-chrome.cjs /tmp/jdm-app-window   # 설치한 앱의 첫 창: 크기, 보통 배치, 가득 채우기, 낮은 화면(화면이 있으면 xvfb-run 없이)
 node tests/devices-chrome.cjs /tmp/jdm-devices              # 기기 25가지에서 같은 사용 흐름. 뒤에 이름을 주면 그 기기만(예: 아이폰)
 npm install --no-save axe-core                              # 접근성까지 볼 때, 처음 한 번
 AXE=node_modules/axe-core/axe.min.js node tests/robust-chrome.cjs /tmp/jdm-robust   # 험하게 쓸 때: 창 두 개, 깨진 내용, 좁은 화면, 자정, 접근성
 node tests/pin-shape-chrome.cjs /tmp/jdm-pin-shape          # 고정했을 때의 창: 윤곽만 보이는 창, 떠 있는 창
 node tests/holidays.mjs                                       # 공휴일·명절(KR_DAYS, LUNAR_MONTHS)을 고쳤을 때
 node tests/upgrade-chrome.cjs origin/main                    # sw.js나 저장되는 데이터의 모양을 바꿨을 때
-python3 tests/icon-sheet.py /tmp/jdm-icon-sheet.png          # 아이콘을 바꿨을 때
+node tests/icons-chrome.cjs /tmp/jdm-icons                  # 아이콘: 파일과 크기, 원본 그림과 같은지, 앱이 그리는 아이콘. --write를 붙이면 PNG를 다시 만든다
+python3 tests/icon-sheet.py /tmp/jdm-icon-sheet.png          # 아이콘을 바꿨을 때 눈으로 볼 한 장
 node tools/make-single.mjs artifact /tmp/a.html              # 한 파일로 묶이는지
 ```
 
