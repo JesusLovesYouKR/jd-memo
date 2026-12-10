@@ -15,10 +15,10 @@ INFO = json.loads((WORK / 'info.json').read_text(encoding='utf-8'))
 FONTS = pathlib.Path(INFO['fonts'])            # node_modules/@fontsource
 URL = INFO['url'].replace('https://', '').rstrip('/')   # 카드 아래에 적는 주소
 
-# ── 받은 문구(그대로) ──
+# ── 받은 문구(그대로) ──  \n은 줄을 바꾸는 자리다(카드에서 한 줄씩 놓는 조각이 된다, br()). 카드의 큰 글씨에 맞춰 문장이 갈리는 곳에만 넣었다
 TITLE = ('일상의 모든 순간,', '예수님과 함께')
 HEART = '바쁜 업무 속에서도 예수님과 동행하는 하루를 보내기를 바라는 마음으로 만든 메모지입니다.'
-THREE = '일정을 확인하는 달력부터 오늘의 할 일을 정리하는 투두리스트, 크고 작은 생각을 기록하는 메모지까지! 직장인에게 꼭 필요한 세 가지 기능을 한 장에 담았어요.'
+THREE = '일정을 확인하는 달력부터 오늘의 할 일을 정리하는 투두리스트, 크고 작은 생각을 기록하는 메모지까지!\n직장인에게 꼭 필요한 세 가지 기능을 한 장에 담았어요.'
 # 세 순간: (문구의 한 줄, 기능 이름표, 문구에서 그 기능을 이르는 말, 세 가지 기능 카드의 스크린샷, 그 순간의 카드에 쓰는 스크린샷)
 # 순간의 카드는 테마를 하나씩 달리해(풀밭, 눈 오는 날, 성탄) 테마마다 다른 인형을 보여 준다
 MOMENTS = [
@@ -28,7 +28,7 @@ MOMENTS = [
 ]
 SAY = ('언제나 함께,', '임마누엘')  # 인형이 건네는 첫마디(js/text.js의 TEXT.doll.motto). 7번 카드의 말풍선
 REMEMBER = '늘 함께하시는 예수님을 기억할 수 있기를 바라요.'
-HOPE = '평범한 일상 속에서도 예수님과 함께하는 기쁨을 누리며, 우리의 모든 하루가 주님과 동행하는 하루가 되기를 소망합니다.'
+HOPE = '평범한 일상 속에서도 예수님과 함께하는 기쁨을 누리며,\n우리의 모든 하루가 주님과 동행하는 하루가 되기를 소망합니다.'
 
 
 def qr_svg(url):
@@ -51,6 +51,11 @@ def foot():
     return f'<div class="foot"><span>{URL}</span></div>'
 
 
+def br(text):
+    """\n으로 나눈 조각을 한 줄씩 놓는다. 조각마다 따로 줄 길이를 고르게 맞춘다(text-wrap: balance). <br>만 넣으면 뒤 조각의 마지막 낱말이 홀로 남는다"""
+    return ''.join(f'<span class="ln">{part}</span>' for part in text.split('\n'))
+
+
 def phone(img, cls=''):
     return f'<figure class="phone {cls}"><img src="shots-ig/{img}.png" alt=""></figure>'
 
@@ -68,14 +73,14 @@ S.append(f'''<section class="slide cover">{top(1)}
 
 # 2. 만든 마음
 S.append(f'''<section class="slide heart">{top(2)}
-  <p class="say">{HEART}</p>
+  <p class="say">{br(HEART)}</p>
   {phone('todo', 'hero')}
   {foot()}
 </section>''')
 
 # 3. 세 가지 기능
 S.append(f'''<section class="slide">{top(3)}
-  <p class="say small">{THREE}</p>
+  <p class="say small">{br(THREE)}</p>
   <div class="trio">''' + ''.join(
     f'<figure><div class="mini"><img src="shots-ig/{img}.png" alt=""></div><figcaption>{label}</figcaption></figure>' for _, label, _, img, _ in MOMENTS) + f'''</div>
   {foot()}
@@ -100,7 +105,7 @@ S.append(f'''<section class="slide moment remember">{top(7)}
 
 # 8. 소망, 그리고 시작하는 법
 S.append(f'''<section class="slide end">{top(8)}
-  <p class="say hope">{HOPE}</p>
+  <p class="say hope">{br(HOPE)}</p>
   <div class="start">
     <div class="qr-card"><div class="qr">{QR}</div><div><p class="qr-cap">카메라로 비추면 바로 열려요</p><p class="url">jesuslovesyoukr.github.io/<br>jd-memo</p><p class="free">가입 없이 · 인터넷 없이도 · 휴대폰과 컴퓨터</p></div></div>
     <div class="plat">
@@ -133,6 +138,7 @@ em { color: var(--accent); }
 /* 받은 문구를 크게 적는 글 */
 .say { font-size: 58px; line-height: 1.5; color: var(--ink); text-wrap: balance; text-align: center; }
 .say.small { font-size: 44px; line-height: 1.55; }
+.say .ln { display: block; text-wrap: balance; }
 /* 1. 표지 */
 .cover { background: linear-gradient(#CFE8F5 0, #EAF5EE 55%, var(--paper) 100%); }
 .cover-main { display: flex; flex-direction: column; align-items: center; text-align: center; }
