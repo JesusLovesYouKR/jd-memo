@@ -1,7 +1,8 @@
 // 그림 점검(크롬 엔진). js/config.js의 IMAGES에 적은 인형과 어린 양의 그림 파일을 본다.
 //   테마마다 제 그림이 뜨는지(초원·눈·성탄), 그림이 깨지지 않고 읽히는지, 인형 그림 세 장의 크기가 같은지
 //   그려 둔 기본 그림(svg)과 인형의 손은 숨는지
-//   인형과 어린 양이 종이의 위쪽 가장자리에 앉는지, 머리가 창 위로 잘리지 않는지, 고정·설정 버튼을 가리지 않는지
+//   인형이 종이 뒤에서 가슴 위만 내다보는지(보이는 높이가 css/tokens.css의 --art-doll-peek이고 그 아래는 종이에 가린다),
+//   어린 양이 종이의 위쪽 가장자리에 앉는지, 머리가 창 위로 잘리지 않는지, 고정·설정 버튼을 가리지 않는지
 //     컴퓨터의 보통 창, 휴대폰, 눕힌 휴대폰(낮은 화면), 컴퓨터의 작은 창(촘촘한 배치), 태블릿에서 테마 세 가지로
 //   그림을 눌러도 인형이 뛰고 어린 양이 한마디를 건네는지
 //   그림 파일을 받지 못하면 그려 둔 기본 그림으로 돌아가는지(인형, 어린 양 따로)
@@ -36,6 +37,9 @@ const look = () => {
     lamb: lamb ? { src: lamb.getAttribute('src'), w: lamb.naturalWidth, h: lamb.naturalHeight, shown: shown(lamb), act: lamb.dataset.act } : null,
     svgDoll: shown(d.querySelector('svg.doll')), svgLamb: shown(d.querySelector('svg.lamb')), hands: shown(d.querySelector('.hands')),
     box: { doll: r(wrap), lamb: lamb ? r(lamb) : null, paper, scene, ctrls }, view: [innerWidth, innerHeight],
+    // 인형이 종이 위로 보이는 높이(값 × 태블릿 배율)와, 종이 가장자리 바로 아래에서 인형 자리를 눌렀을 때 닿는 것(종이여야 한다)
+    peek: parseFloat(getComputedStyle(d.getElementById('desk')).getPropertyValue('--art-doll-peek')) * (parseFloat(getComputedStyle(d.getElementById('desk')).getPropertyValue('--pad-zoom')) || 1),
+    under: (() => { const b = wrap.getBoundingClientRect(), e = d.elementFromPoint(b.left + b.width / 2, paper.top + 6); return e ? (e.closest('.paper') ? 'paper' : e.closest('#doll-wrap') ? 'doll' : e.className || e.tagName) : ''; })(),
   };
 };
 
@@ -70,7 +74,7 @@ const look = () => {
       check(`${theme}: 인형과 어린 양의 그림이 뜬다`, s.custom && !!s.doll && s.doll.shown && s.doll.src === dollOf(theme) && s.doll.w > 0 && !!s.lamb && s.lamb.shown && s.lamb.src === IMAGES.lamb && s.lamb.w > 0, JSON.stringify({ doll: s.doll, lamb: s.lamb }));
       check(`${theme}: 그려 둔 기본 그림과 인형의 손은 숨는다`, !s.svgDoll && !s.svgLamb && !s.hands, JSON.stringify({ svgDoll: s.svgDoll, svgLamb: s.svgLamb, hands: s.hands }));
     }
-    check('인형 그림 세 장의 크기가 같다(테마를 바꿔도 앉은 자리가 같다)', new Set(sizes).size === 1, sizes.join(', '));
+    check('인형 그림 세 장의 크기가 같다(테마를 바꿔도 자리가 같다)', new Set(sizes).size === 1, sizes.join(', '));
 
     // 그림을 눌러도 예전처럼 반응한다
     await setTheme(page, 'meadow');
@@ -83,7 +87,7 @@ const look = () => {
     await ctx.close();
   }
 
-  /* ── 3. 자리: 종이 가장자리에 앉고, 잘리지 않고, 버튼을 가리지 않는다 ── */
+  /* ── 3. 자리: 인형은 종이 뒤에서 가슴 위만, 어린 양은 종이 가장자리에. 잘리지 않고, 버튼을 가리지 않는다 ── */
   for (const [name, opts, pinned, slack] of [
     ['컴퓨터의 보통 창 1000×760', { viewport: { width: 1000, height: 760 } }, false, 8],
     ['휴대폰 390×844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, false, 8],
@@ -99,7 +103,11 @@ const look = () => {
     for (const theme of THEMES) {
       await setTheme(page, theme); const s = await page.evaluate(look), b = s.box;
       const seated = (x) => x.bottom > b.paper.top && x.bottom <= b.paper.top + slack;
-      if (!seated(b.doll)) bad.push(`${theme}: 인형이 종이 가장자리에 앉지 않았다(아래 ${b.doll.bottom.toFixed(1)}, 종이 위 ${b.paper.top.toFixed(1)})`);
+      const seen = b.paper.top - b.doll.top, hidden = b.doll.bottom - b.paper.top, part = seen / b.doll.height;  // 종이 위로 보이는 높이, 종이에 가린 높이, 보이는 몫
+      if (Math.abs(seen - s.peek) > 1.5) bad.push(`${theme}: 인형이 보이는 높이가 --art-doll-peek과 다르다(${seen.toFixed(1)}, 값 ${s.peek.toFixed(1)})`);
+      if (part < 0.55 || part > 0.72) bad.push(`${theme}: 가슴 위만 보이지 않는다(그림 높이의 ${(part * 100).toFixed(0)}%가 보인다)`);
+      if (hidden < 14) bad.push(`${theme}: 종이에 가린 높이가 모자라 뛸 때 그림의 끝이 보인다(${hidden.toFixed(1)})`);
+      if (s.under !== 'paper') bad.push(`${theme}: 인형이 종이 뒤에 있지 않다(종이 가장자리 아래에서 닿는 것: ${s.under})`);
       if (!seated(b.lamb)) bad.push(`${theme}: 어린 양이 종이 가장자리에 앉지 않았다(아래 ${b.lamb.bottom.toFixed(1)}, 종이 위 ${b.paper.top.toFixed(1)})`);
       if (b.doll.top < b.scene.top || b.doll.top < 0) bad.push(`${theme}: 인형의 머리가 잘린다(위 ${b.doll.top.toFixed(1)})`);
       if (b.doll.left < b.scene.left || b.lamb.right > b.scene.right) bad.push(`${theme}: 그림이 옆으로 나간다`);
@@ -108,7 +116,7 @@ const look = () => {
       if (b.doll.right > b.ctrls.left && b.doll.top < b.ctrls.bottom) bad.push(`${theme}: 인형이 버튼과 겹친다`);
       if (name.startsWith('휴대폰') || name.startsWith('컴퓨터의 작은 창')) await page.screenshot({ path: path.join(OUT, `art-${name.replace(/[^\w가-힣]+/g, '-')}-${theme}.png`), animations: 'disabled', caret: 'hide', clip: { x: 0, y: 0, width: s.view[0], height: Math.min(s.view[1], 300) } });
     }
-    check(`${name}: 인형과 어린 양이 종이 가장자리에 앉고, 잘리거나 버튼을 가리지 않는다`, !bad.length, bad.join(' / '));
+    check(`${name}: 인형은 종이 뒤에서 가슴 위만 보이고 어린 양은 종이 가장자리에 앉으며, 잘리거나 버튼을 가리지 않는다`, !bad.length, bad.join(' / '));
     await ctx.close();
   }
 

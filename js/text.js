@@ -69,7 +69,7 @@ export const TEXT = Object.freeze({
     remindOff: '꺼 두기',
     remindOpen: '지난 할 일 보기',
     story: '예수님 인형 이야기',
-    storyHint: '언제나 함께, 임마누엘. 인형을 톡톡톡 세 번 눌러도 열려요.',
+    storyHint: '일상의 모든 순간, 예수님과 함께. 인형을 톡톡톡 세 번 눌러도 열려요.',
     storyOpen: '이야기 보기',
     save: '저장',
     backupSave: '백업 저장',

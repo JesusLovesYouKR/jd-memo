@@ -1,7 +1,11 @@
-# 인스타그램 카드(1080x1350, 4:5) 11장을 HTML 한 장에 만든다. 한 장씩 PNG로 찍는 것은 make.cjs가 한다.
+# 인스타그램에 올리는 소개 카드(1080x1350, 4:5) 8장을 HTML 한 장에 만든다. 한 장씩 PNG로 찍는 것은 make.cjs가 한다.
 # 쓰는 법: python3 ig.py 작업폴더   (make.cjs가 부른다)
 # 작업폴더에는 make.cjs가 만든 info.json, shots-ig/(스크린샷), cover-icon.png가 있어야 한다.
-# 카드의 글은 아래 S에 있다. 카드를 더하거나 빼면 N도 고친다.
+#
+# 카드의 글은 2026-12-10에 받은 소개 문구다. 제목과 네 문단을 받은 그대로 쓴다(아래 TITLE, HEART, THREE, MOMENTS, REMEMBER, HOPE).
+#   1 표지(제목) · 2 만든 마음 · 3 세 가지 기능 · 4~6 세 순간(달력, 할 일, 메모지) · 7 기억 · 8 소망과 시작하는 법
+# 문구 말고 더한 글은 앱 이름, 기능 이름표, 넘겨 보라는 말, 시작하는 법(QR, 주소, 기기별 설치)뿐이다.
+# 카드를 더하거나 빼면 N도 고친다. QR 코드가 든 카드의 번호가 바뀌면 check_qr.py의 QR_CARD도 고친다.
 import io, json, pathlib, sys
 
 import segno
@@ -10,6 +14,19 @@ WORK = pathlib.Path(sys.argv[1]).resolve()
 INFO = json.loads((WORK / 'info.json').read_text(encoding='utf-8'))
 FONTS = pathlib.Path(INFO['fonts'])            # node_modules/@fontsource
 URL = INFO['url'].replace('https://', '').rstrip('/')   # 카드 아래에 적는 주소
+
+# ── 받은 문구(그대로) ──
+TITLE = ('일상의 모든 순간,', '예수님과 함께')
+HEART = '바쁜 업무 속에서도 예수님과 동행하는 하루를 보내기를 바라는 마음으로 만든 메모지입니다.'
+THREE = '일정을 확인하는 달력부터 오늘의 할 일을 정리하는 투두리스트, 크고 작은 생각을 기록하는 메모지까지! 직장인에게 꼭 필요한 세 가지 기능을 한 장에 담았어요.'
+# 세 순간: (문구의 한 줄, 기능 이름표, 문구에서 그 기능을 이르는 말, 스크린샷)
+MOMENTS = [
+    ('하루를 계획하는 순간에도,', '달력', '일정을 확인하는 달력', 'cal'),
+    ('해야 할 일들로 분주한 순간에도,', '할 일', '오늘의 할 일을 정리하는 투두리스트', 'todo'),
+    ('잠시 생각을 정리하는 순간에도', '메모지', '크고 작은 생각을 기록하는 메모지', 'memo'),
+]
+REMEMBER = '늘 함께하시는 예수님을 기억할 수 있기를 바라요.'
+HOPE = '평범한 일상 속에서도 예수님과 함께하는 기쁨을 누리며, 우리의 모든 하루가 주님과 동행하는 하루가 되기를 소망합니다.'
 
 
 def qr_svg(url):
@@ -20,7 +37,7 @@ def qr_svg(url):
 
 
 QR = qr_svg(INFO['url'])
-N = 11
+N = 8
 
 
 def top(i):
@@ -32,18 +49,8 @@ def foot():
     return f'<div class="foot"><span>{URL}</span></div>'
 
 
-def head(num, title, sub):
-    return f'<div class="head"><h2><i>{num}</i>{title}</h2><p class="sub">{sub}</p></div>'
-
-
-def cards(items):
-    return '<div class="cards">' + ''.join(
-        f'<div class="card"><b class="n">{k + 1}</b><div><h3>{t}</h3><p>{d}</p></div></div>' for k, (t, d) in enumerate(items)) + '</div>'
-
-
-def phone_slide(i, num, title, sub, img, items):
-    return (f'<section class="slide">{top(i)}{head(num, title, sub)}'
-            f'<div class="body"><figure class="phone"><img src="shots-ig/{img}.png" alt=""></figure>{cards(items)}</div>{foot()}</section>')
+def phone(img, cls=''):
+    return f'<figure class="phone {cls}"><img src="shots-ig/{img}.png" alt=""></figure>'
 
 
 S = []
@@ -51,82 +58,56 @@ S = []
 S.append(f'''<section class="slide cover">{top(1)}
   <div class="cover-main">
     <img class="cover-icon" src="cover-icon.png" alt="">
-    <h1>예수님 인형 메모지</h1>
-    <p class="tag">언제나 함께, 임마누엘</p>
-    <p class="tag2">할 일 · 달력 · 메모지를 한 창에</p>
-    <div class="chips"><span>가입 없이</span><span>인터넷 없이도</span><span>휴대폰 · 컴퓨터</span></div>
+    <p class="app">예수님 인형 메모지</p>
+    <h1>{TITLE[0]}<br>{TITLE[1]}</h1>
   </div>
-  <div class="swipe">사용법, 옆으로 넘겨 보세요 <span>→</span></div>
+  <div class="swipe">옆으로 넘겨 보세요 <span>→</span></div>
 </section>''')
 
-# 2. 시작하기
-S.append(f'''<section class="slide">{top(2)}{head(1, '주소 하나로 시작해요', '가입도 로그인도 없어요. 한 번 열면 인터넷 없이도 열려요.')}
+# 2. 만든 마음
+S.append(f'''<section class="slide heart">{top(2)}
+  <p class="say">{HEART}</p>
+  {phone('todo', 'hero')}
+  {foot()}
+</section>''')
+
+# 3. 세 가지 기능
+S.append(f'''<section class="slide">{top(3)}
+  <p class="say small">{THREE}</p>
+  <div class="trio">''' + ''.join(
+    f'<figure><div class="mini"><img src="shots-ig/{img}.png" alt=""></div><figcaption>{label}</figcaption></figure>' for _, label, _, img in MOMENTS) + f'''</div>
+  {foot()}
+</section>''')
+
+# 4~6. 세 순간
+for k, (line, label, what, img) in enumerate(MOMENTS):
+    S.append(f'''<section class="slide moment">{top(4 + k)}
+  <div class="line"><span class="chip">{label}</span><h2>{line}</h2></div>
+  {phone(img)}
+  <p class="what">{what}</p>
+  {foot()}
+</section>''')
+
+# 7. 기억
+S.append(f'''<section class="slide moment remember">{top(7)}
+  <div class="line"><h2>{REMEMBER}</h2></div>
+  {phone('doll')}
+  <p class="what">인형을 톡 누르면 한마디를 건네요</p>
+  {foot()}
+</section>''')
+
+# 8. 소망, 그리고 시작하는 법
+S.append(f'''<section class="slide end">{top(8)}
+  <p class="say hope">{HOPE}</p>
   <div class="start">
-    <div class="qr-card"><div class="qr">{QR}</div><div><p class="qr-cap">카메라로 비추면 바로 열려요</p><p class="url">jesuslovesyoukr.github.io/<br>jd-memo</p></div></div>
-    <div class="cards plat">
-      <div class="card"><b class="n">📱</b><div><h3>아이폰</h3><p>사파리 → 공유 버튼 → <em>홈 화면에 추가</em></p></div></div>
-      <div class="card"><b class="n">🤖</b><div><h3>안드로이드</h3><p>크롬 → 메모지 설정 → <em>홈 화면에 추가</em></p></div></div>
-      <div class="card"><b class="n">💻</b><div><h3>컴퓨터</h3><p>크롬·엣지 → 메모지 설정 → <em>이 컴퓨터에 설치</em></p></div></div>
+    <div class="qr-card"><div class="qr">{QR}</div><div><p class="qr-cap">카메라로 비추면 바로 열려요</p><p class="url">jesuslovesyoukr.github.io/<br>jd-memo</p><p class="free">가입 없이 · 인터넷 없이도 · 휴대폰과 컴퓨터</p></div></div>
+    <div class="plat">
+      <div><b>아이폰</b><span>사파리 → 공유 버튼 → <em>홈 화면에 추가</em></span></div>
+      <div><b>안드로이드</b><span>크롬 → 메모지 설정 → <em>홈 화면에 추가</em></span></div>
+      <div><b>컴퓨터</b><span>크롬·엣지 → 메모지 설정 → <em>이 컴퓨터에 설치</em></span></div>
     </div>
-  </div>{foot()}
-</section>''')
-
-S.append(phone_slide(3, 2, '할 일', '오늘 할 일을 적고, 하나씩 지워 가요.', 'todo', [
-    ('적기', "아래 칸에 쓰고 '추가'"),
-    ('완료', '동그라미를<br>톡 누르면 끝'),
-    ('고치기 · 지우기', '연필과 × 버튼'),
-    ('다 마치면', "인형이 깡충,<br>'모두 마쳤어요'"),
-]))
-S.append(phone_slide(4, 3, '지난 할 일 알림', '어제 못 한 일도 놓치지 않게', 'remind', [
-    ('다음 날 처음 열면', '못 한 일을<br>한 장에 모아요'),
-    ('완료', '했으면 동그라미'),
-    ('오늘로', '오늘 목록으로 옮겨요'),
-    ('보류', '미뤄 두고<br>알림에서 빼요'),
-]))
-S.append(phone_slide(5, 4, '달력', '한 달을 한눈에', 'cal', [
-    ('빨간 숫자', '일요일과 공휴일, 대체공휴일'),
-    ('금색 별', '부활절, 성탄절 같은 교회 절기'),
-    ('작은 점', '할 일이 있는 날'),
-    ('두 번 톡', '그날의 할 일로 가요'),
-]))
-S.append(phone_slide(6, 5, '메모지', '날짜와 상관없는 메모 한 장', 'memo', [
-    ('기도 제목', '마음에 품은 것을<br>적어 두고'),
-    ('장 볼 것 · 연락처', '잊기 쉬운 것도 한 곳에'),
-    ('자동 저장', '쓰는 대로 저장,<br>저장 버튼은 없어요'),
-]))
-S.append(phone_slide(7, 6, '톡, 눌러 보세요', '위쪽 그림 속 인형 · 어린 양 · 십자가', 'doll', [
-    ('예수님 인형', "깡충 뛰고<br>'언제나 함께, 임마누엘'"),
-    ('어린 양', '선한 목자의 한마디'),
-    ('십자가', '대속과 사랑의 한마디'),
-    ('풀어 쓴 말씀', '끝에 적힌 장절을<br>성경에서도 찾아보세요'),
-]))
-S.append(phone_slide(8, 7, '인형 이야기', '인형을 톡톡톡, 세 번 눌러 보세요', 'story', [
-    ('세 번 톡톡톡', '이야기 카드가 열려요'),
-    ('임마누엘', "'하나님께서 우리와<br>함께 계신다'는 뜻"),
-    ('설정에서도', "'예수님 인형 이야기'<br>→ 이야기 보기"),
-]))
-
-# 9. 테마
-S.append(f'''<section class="slide">{top(9)}{head(8, '계절 따라 바뀌는 그림', "설정 → 테마에서 언제든 바꿀 수 있어요.")}
-  <div class="themes">
-    <figure><img src="shots-ig/theme-meadow.png" alt=""><figcaption>풀밭</figcaption></figure>
-    <figure><img src="shots-ig/theme-snow.png" alt=""><figcaption>눈 오는 날</figcaption></figure>
-    <figure><img src="shots-ig/theme-xmas.png" alt=""><figcaption>성탄</figcaption></figure>
-  </div>{foot()}
-</section>''')
-
-S.append(phone_slide(10, 9, '저장과 백업', '내 기기 안에만 저장돼요', 'settings-top', [
-    ('이 기기에만', '서버로 보내지 않아요'),
-    ('백업 저장', '지금 내용을<br>파일 하나로'),
-    ('새 기기에서', '백업 불러오기로 옮겨요'),
-    ('아이폰은', '홈 화면에<br>추가해 두세요'),
-]))
-
-# 11. 의견과 인사
-S.append(f'''<section class="slide end">{top(11)}{head(10, '의견을 들려주세요', "설정 맨 아래 '의견 보내기'")}
-  <div class="body"><figure class="phone"><img src="shots-ig/settings-bottom.png" alt=""></figure>
-  {cards([('세 가지 중 골라요', '불편해요, 바라는 점, 좋아요'), ('연락처는', '적지 않아도 돼요'), ('할 일 · 메모는', '보내지 않아요')])}</div>
-  <p class="bless">오늘도 주님 안에서 평안한 하루 보내세요</p>{foot()}
+  </div>
+  {foot()}
 </section>''')
 
 FONT_LINKS = ''.join(f'<link rel="stylesheet" href="{(FONTS / f / "index.css").as_uri()}">' for f in ('jua', 'gowun-dodum'))
@@ -134,54 +115,59 @@ CSS = '''
 :root { --ink:#3B2F27; --soft:#7A6A5C; --line:#E6DCCB; --paper:#FFFDF7; --accent:#2E6B53; --accent-soft:#E3EFE6; --red:#C8443A; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #888; font-family: "Gowun Dodum", "Noto Sans CJK KR", sans-serif; color: var(--ink); word-break: keep-all; }
-.slide { width: 1080px; height: 1350px; margin: 0 0 20px; padding: 56px 64px 48px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+.slide { width: 1080px; height: 1350px; margin: 0 0 20px; padding: 56px 64px 48px; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; overflow: hidden;
   background: linear-gradient(#DCEEF7 0, #F2F8F0 300px, var(--paper) 520px); position: relative; }
-h1, h2, h3, .n, .pg, .brand, .tag, .tag2, .chips span, .swipe, figcaption, .url, .bless, em { font-family: "Jua", "Noto Sans CJK KR", sans-serif; font-weight: 400; font-style: normal; }
+h1, h2, .pg, .brand, .app, .chip, .swipe, figcaption, .url, .what, .plat b, em { font-family: "Jua", "Noto Sans CJK KR", sans-serif; font-weight: 400; font-style: normal; }
+p { margin: 0; }
 .top { display: flex; justify-content: space-between; align-items: center; }
 .brand { display: flex; align-items: center; gap: 14px; font-size: 30px; color: var(--accent); }
 .brand img { width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 2px 8px rgba(60,40,20,.15); }
 .pg { font-size: 28px; color: var(--soft); background: rgba(255,255,255,.8); padding: 6px 20px; border-radius: 999px; }
-.head h2 { margin: 0; font-size: 76px; color: var(--accent); display: flex; align-items: center; gap: 22px; line-height: 1.15; }
-.head h2 i { font-style: normal; display: inline-grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 44px; flex: none; }
-.head .sub { margin: 14px 0 0; font-size: 36px; color: var(--soft); }
-.body { display: flex; gap: 40px; align-items: stretch; }
-.phone { margin: 0; flex: none; width: 476px; }
-.phone img { display: block; width: 100%; border-radius: 34px; box-shadow: 0 14px 40px -10px rgba(50,40,20,.35); }
-.cards { flex: 1; display: flex; flex-direction: column; gap: 20px; }
-.card { flex: 1; display: flex; align-items: center; gap: 20px; padding: 18px 24px; background: #fff; border: 2px solid var(--line); border-radius: 26px; box-shadow: 0 4px 14px -8px rgba(60,40,20,.25); }
-.n { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--red); color: #fff; font-size: 34px; }
-.card h3 { margin: 0 0 6px; font-size: 40px; color: var(--ink); line-height: 1.2; }
-.card p { margin: 0; font-size: 31px; line-height: 1.38; color: var(--soft); }
-em { color: var(--accent); }
 .foot { display: flex; justify-content: center; padding-top: 18px; border-top: 3px dashed #DCCBAE; font-size: 26px; color: var(--soft); }
-/* 표지 */
+em { color: var(--accent); }
+/* 앱 화면. 아래쪽은 카드에 맞게 잘라 낸다 */
+.phone { margin: 0 auto; flex: none; width: 500px; height: 760px; border-radius: 40px; overflow: hidden; box-shadow: 0 18px 46px -12px rgba(50,40,20,.38); background: #fff; }
+.phone img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+/* 받은 문구를 크게 적는 글 */
+.say { font-size: 58px; line-height: 1.5; color: var(--ink); text-wrap: balance; text-align: center; }
+.say.small { font-size: 44px; line-height: 1.55; }
+/* 1. 표지 */
 .cover { background: linear-gradient(#CFE8F5 0, #EAF5EE 55%, var(--paper) 100%); }
 .cover-main { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.cover-icon { width: 470px; height: 470px; border-radius: 110px; box-shadow: 0 24px 60px -18px rgba(50,40,20,.45); }
-.cover h1 { margin: 56px 0 0; font-size: 104px; color: var(--ink); letter-spacing: -1px; }
-.tag { margin: 18px 0 0; font-size: 54px; color: var(--accent); }
-.tag2 { margin: 12px 0 0; font-size: 36px; color: var(--soft); }
-.chips { display: flex; gap: 18px; margin-top: 44px; }
-.chips span { font-size: 34px; padding: 12px 28px; border-radius: 999px; background: #fff; border: 2.5px dashed var(--accent); color: var(--accent); }
+.cover-icon { width: 430px; height: 430px; border-radius: 100px; box-shadow: 0 24px 60px -18px rgba(50,40,20,.45); }
+.app { margin-top: 54px; font-size: 44px; color: var(--accent); }
+.cover h1 { margin: 22px 0 0; font-size: 96px; line-height: 1.25; color: var(--ink); letter-spacing: -1px; }
 .swipe { align-self: center; font-size: 38px; color: #fff; background: var(--accent); padding: 22px 48px; border-radius: 999px; box-shadow: 0 10px 26px -10px rgba(30,70,50,.6); }
 .swipe span { margin-left: 8px; }
-/* 시작하기 */
+/* 2. 만든 마음 */
+.heart .say { padding: 10px 10px 0; }
+.heart .hero { width: 540px; height: 640px; }
+/* 3. 세 가지 기능 */
+.trio { display: flex; gap: 26px; justify-content: center; }
+.trio figure { margin: 0; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.mini { width: 100%; height: 540px; border-radius: 28px; overflow: hidden; box-shadow: 0 14px 34px -12px rgba(50,40,20,.36); background: #fff; }
+.mini img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.trio figcaption { font-size: 40px; color: #fff; background: var(--accent); padding: 8px 30px; border-radius: 999px; }
+/* 4~7. 세 순간과 기억 */
+.line { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+.chip { font-size: 34px; color: var(--accent); background: #fff; border: 2.5px dashed var(--accent); padding: 8px 28px; border-radius: 999px; }
+.line h2 { margin: 0; font-size: 68px; line-height: 1.25; color: var(--accent); text-wrap: balance; }
+.moment .phone { width: 470px; height: 700px; }
+.remember .line h2 { font-size: 64px; }
+.remember .phone { height: 760px; }
+.what { text-align: center; font-size: 38px; color: var(--soft); }
+/* 8. 소망과 시작하는 법 */
+.end .say.hope { font-size: 46px; line-height: 1.55; }
 .start { display: flex; flex-direction: column; gap: 22px; }
 .qr-card { display: flex; align-items: center; gap: 40px; padding: 30px 40px; background: #fff; border-radius: 30px; box-shadow: 0 8px 26px -12px rgba(60,40,20,.3); }
 .qr { width: 250px; flex: none; } .qr svg { display: block; width: 100%; height: auto; }
-.qr-cap { margin: 0; font-size: 34px; color: var(--soft); }
-.url { margin: 12px 0 0; font-size: 38px; line-height: 1.3; color: var(--accent); }
-.plat .card { padding: 26px 30px; }
-.plat .n { background: var(--accent-soft); font-size: 38px; }
-.plat h3 { font-size: 42px; } .plat p { font-size: 33px; }
-/* 테마 */
-.themes { display: flex; flex-direction: column; gap: 22px; }
-.themes figure { margin: 0; position: relative; height: 262px; border-radius: 30px; overflow: hidden; box-shadow: 0 10px 30px -12px rgba(50,40,20,.35); }
-.themes img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.themes figcaption { position: absolute; right: 22px; bottom: 20px; font-size: 38px; color: var(--accent); background: rgba(255,255,255,.92); padding: 8px 26px; border-radius: 999px; }
-/* 마지막 */
-.bless { margin: 0; text-align: center; font-size: 42px; color: var(--accent); }
-.end .phone img { height: 640px; object-fit: cover; object-position: 50% 100%; }
+.qr-cap { font-size: 34px; color: var(--soft); }
+.url { margin-top: 10px; font-size: 38px; line-height: 1.3; color: var(--accent); }
+.free { margin-top: 14px; font-size: 27px; color: var(--soft); }
+.plat { display: flex; flex-direction: column; gap: 14px; }
+.plat div { display: flex; align-items: center; gap: 22px; padding: 20px 30px; background: #fff; border: 2px solid var(--line); border-radius: 22px; }
+.plat b { flex: none; width: 190px; font-size: 36px; color: var(--ink); }
+.plat span { font-size: 31px; color: var(--soft); }
 '''
 
 html = f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">{FONT_LINKS}<style>{CSS}</style></head><body>{"".join(S)}</body></html>'

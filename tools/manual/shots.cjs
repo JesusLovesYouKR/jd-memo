@@ -1,6 +1,6 @@
 // 안내서와 인스타 카드에 넣을 앱 스크린샷을 찍는다. make.cjs가 부른다.
 // 저장소를 배포 주소와 같은 경로로 띄운 앱(tests/serve.cjs)에 보기 글을 넣고, 아이폰 크기와 컴퓨터 크롬 창 크기로 찍는다.
-// 앱의 웹 글꼴(Jua, Gowun Dodum)은 인터넷이 막힌 곳에서도 같게 나오도록 npm의 fontsource 파일로 대신 내어 준다.
+// 앱의 웹 글꼴(Gowun Dodum)은 인터넷이 막힌 곳에서도 같게 나오도록 npm의 fontsource 파일로 대신 내어 준다(Jua는 안내서와 카드의 제목에 쓴다).
 // 찍은 뒤 표시를 올릴 자리(화면 비율 %)를 rects.json에 적는다. build.py가 이 값으로 번호 표시를 그린다. 자리를 못 찾으면 make.cjs가 멈춘다.
 const fs = require('fs');
 const path = require('path');
@@ -33,7 +33,8 @@ async function newPage(browser, routeFonts, errors, opts) {
   return { ctx, page };
 }
 const boot = (page) => page.waitForFunction(() => !document.getElementById('desk').hasAttribute('data-boot'));
-const fonts = (page) => page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px Jua') && document.fonts.check('16px "Gowun Dodum"')));
+// 앱은 Gowun Dodum 한 가지만 쓴다(css/tokens.css의 --font-body). 그 글꼴을 불러왔는지 본다
+const fonts = (page) => page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Gowun Dodum"')));
 
 // 보기 글. 오늘 할 일 다섯(하나는 완료, 하나는 보류), 어제 남긴 할 일 둘(지난 할 일 알림용), 이달의 일정.
 // 한 번에 넣으면 만든 시각이 같아져 순서가 무작위 id로 정해지므로, 순서 값을 하나씩 늘려 적은 순서대로 보이게 한다

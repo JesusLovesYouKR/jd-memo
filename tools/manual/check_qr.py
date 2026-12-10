@@ -1,10 +1,11 @@
 # 만든 결과의 QR 코드가 사이트 주소로 읽히는지 본다. make.cjs가 부른다.
 # 쓰는 법: python3 check_qr.py 결과폴더 주소
-# 인스타 카드 2번과 PDF 두 가지의 첫 쪽(표지)을 읽는다. PDF는 poppler의 pdftoppm으로 그림을 만든다.
+# QR 코드가 든 인스타 카드(QR_CARD번, 맨 끝의 '시작하는 법')와 PDF 두 가지의 첫 쪽(표지)을 읽는다. PDF는 poppler의 pdftoppm으로 그림을 만든다.
 # OpenCV(cv2)가 없으면 건너뛰고 0으로 끝난다. pdftoppm이 없으면 PDF만 건너뛴다.
 import pathlib, shutil, subprocess, sys, tempfile
 
 out, url = pathlib.Path(sys.argv[1]), sys.argv[2]
+QR_CARD = 8  # QR 코드가 든 카드의 번호. ig.py에서 카드 순서를 바꾸면 함께 고친다
 try:
     import cv2
     import numpy as np
@@ -20,7 +21,7 @@ def read(png):
     return text
 
 
-targets = [('인스타 카드 2', out / 'instagram' / '메모지-사용법-02.png')]
+targets = [(f'인스타 카드 {QR_CARD}', out / 'instagram' / f'메모지-소개-{QR_CARD:02d}.png')]
 tmp = pathlib.Path(tempfile.mkdtemp())
 if shutil.which('pdftoppm'):
     for pdf in sorted(out.glob('*.pdf')):

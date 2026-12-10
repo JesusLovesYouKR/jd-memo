@@ -1,6 +1,6 @@
 // 인형 이야기 점검(크롬 엔진). 메모지에 담은 뜻이 찾는 사람에게만 조용히 보이는지 본다.
 //   인형을 한 번 누르면 뛰고 잠시 뒤 '언제나 함께, 임마누엘'이 뜨는지, 다시 누르면 다른 한마디가 뜨는지
-//   연달아 세 번 누르면 인형 이야기 카드가 열리는지, 설정 창의 '이야기 보기'로도 열리는지, 닫는 방법(닫기, Esc)과 포커스
+//   연달아 세 번 누르면 인형 이야기 카드가 열리는지(제목과 소개 글), 설정 창의 '이야기 보기'로도 열리는지, 닫는 방법(닫기, Esc)과 포커스
 //   어린 양과 십자가의 한마디, 부활절과 성탄절의 한마디, 모두 마쳤을 때와 빈 화면의 글귀
 //   화면 글귀에 '수고'가 없는지, 메모지에 안내 글이 없는지, 인형이 눈을 깜빡이지 않는지, 글꼴이 한 가지인지
 //   카드가 좁고 낮은 화면에 들어오는지, '키링 보러 가기'가 주소를 적었을 때만 보이는지, FEATURES.story를 껐을 때
@@ -20,7 +20,8 @@ const config = fs.readFileSync(path.join(ROOT, 'js', 'config.js'), 'utf8');
 const num = (name) => Number(config.match(new RegExp(name + ':\\s*(\\d+)'))[1]);
 const GAP = num('dollTap'), TAPS = num('taps'), SINK = num('doneSink') + 1300;
 const AXE = process.env.AXE || '';
-const MOTTO = '언제나 함께, 임마누엘';
+const MOTTO = '언제나 함께, 임마누엘';  // 인형이 건네는 첫마디
+const STORY_TITLE = '일상의 모든 순간, 예수님과 함께';  // 이야기 카드의 제목
 
 const problems = [];
 const check = (name, ok, detail = '') => { if (!ok) problems.push(name + ' ' + detail); console.log(`${ok ? '통과' : '어긋남'}  ${name}${detail ? '  ' + detail : ''}`); };
@@ -83,9 +84,10 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
     check(`${TAPS - 1}번까지는 카드가 열리지 않는다`, !(await storyOpen(page)));
     await hideToast(page);
     await tapDoll(page, TAPS); await page.waitForTimeout(250);
-    const s = await page.evaluate(() => { const st = document.getElementById('story'); return { open: !st.hidden, toast: !document.getElementById('toast').hidden, focus: document.activeElement === st, inert: document.querySelector('[role="tablist"]').inert, title: document.getElementById('story-title').textContent, body: st.textContent.replace(/\s+/g, ' '), link: !document.getElementById('story-link').hidden, cols: getComputedStyle(st.querySelector('.story-foot')).gridTemplateColumns.split(' ').length }; });
+    const s = await page.evaluate(() => { const st = document.getElementById('story'); return { open: !st.hidden, toast: !document.getElementById('toast').hidden, focus: document.activeElement === st, inert: document.querySelector('[role="tablist"]').inert, title: document.getElementById('story-title').textContent, body: st.textContent.replace(/\s+/g, ' '), lines: st.querySelector('.story-lines').innerText.split('\n').map((x) => x.trim()).filter(Boolean), link: !document.getElementById('story-link').hidden, cols: getComputedStyle(st.querySelector('.story-foot')).gridTemplateColumns.split(' ').length }; });
     check(`연달아 ${TAPS}번 누르면 이야기 카드가 열린다`, s.open && !s.toast && s.focus && s.inert, JSON.stringify({ ...s, body: undefined }));
-    check('카드의 제목과 뜻풀이', s.title === MOTTO && s.body.includes('하나님께서 우리와 함께 계신다') && s.body.includes('마태복음 1:23'));
+    check('카드의 제목과 소개 글(받은 문구 그대로)', s.title === STORY_TITLE && ['바쁜 업무 속에서도 예수님과 동행하는 하루를 보내기를 바라는 마음으로 만든 메모지입니다.', '직장인에게 꼭 필요한 세 가지 기능을 한 장에 담았어요.', '평범한 일상 속에서도 예수님과 함께하는 기쁨을 누리며, 우리의 모든 하루가 주님과 동행하는 하루가 되기를 소망합니다.'].every((x) => s.body.includes(x)), s.title);
+    check('세 순간은 한 줄씩 적는다', JSON.stringify(s.lines) === JSON.stringify(['하루를 계획하는 순간에도,', '해야 할 일들로 분주한 순간에도,', '잠시 생각을 정리하는 순간에도', '늘 함께하시는 예수님을 기억할 수 있기를 바라요.']), JSON.stringify(s.lines));
     check("크레딧은 팔로우온과 '1호 팬'까지만 적는다", s.body.includes('팔로우온에서 만들었어요') && s.body.includes('그 마음에 반한 1호 팬'));
     check('한마디가 풀어 쓴 말임을 밝히고 번역본 이름은 적지 않는다', s.body.includes('풀어 쓴') && s.body.includes('장절을 찾아') && !/새번역|개역|대한성서공회/.test(s.body));
     check("주소를 적지 않았으면 '키링 보러 가기'가 없고 닫기 버튼이 한 줄을 쓴다", !s.link && s.cols === 1, JSON.stringify([s.link, s.cols]));
@@ -107,7 +109,7 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
     /* ── 3. 설정 창에서 열기 ── */
     await page.click('#set-btn'); await page.waitForTimeout(200);
     const sec = await page.evaluate(() => { const b = document.querySelector('#pop [data-act="story"]'); return b ? b.closest('section').textContent : ''; });
-    check("설정 창에 '예수님 인형 이야기'가 있다", sec.includes('예수님 인형 이야기') && sec.includes(MOTTO), sec);
+    check("설정 창에 '예수님 인형 이야기'가 있다", sec.includes('예수님 인형 이야기') && sec.includes(STORY_TITLE), sec);
     await page.click('#pop [data-act="story"]'); await page.waitForTimeout(250);
     check('설정 창이 닫히고 카드가 열린다', (await storyOpen(page)) && await page.evaluate(() => document.getElementById('pop').hidden));
     await page.keyboard.press('Escape'); await page.waitForTimeout(150);

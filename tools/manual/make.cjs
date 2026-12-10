@@ -1,4 +1,4 @@
-// 사용 안내서 PDF 두 가지(A4, 휴대폰 크기)와 인스타그램 카드 11장을 만든다.
+// 사용 안내서 PDF 두 가지(A4, 휴대폰 크기)와 인스타그램에 올리는 소개 카드 8장을 만든다.
 // 앱 화면을 지금 저장소의 파일로 찍으므로, 앱을 고친 뒤 다시 돌리면 그림도 새 화면으로 바뀐다.
 //
 // 쓰는 법(저장소 맨 위 폴더에서):
@@ -98,7 +98,7 @@ const pngSize = (file) => { const b = fs.readFileSync(file); return { width: b.r
       over.forEach((n, i) => { if (n) fail(`카드 ${i + 1}: 카드 밖으로 나간 요소 ${n}개`); });
       const slides = await page.$$('.slide');
       for (let i = 0; i < slides.length; i++) {
-        const file = path.join(IG_DIR, `메모지-사용법-${String(i + 1).padStart(2, '0')}.png`);
+        const file = path.join(IG_DIR, `메모지-소개-${String(i + 1).padStart(2, '0')}.png`);
         await slides[i].screenshot({ path: file });
         const s = pngSize(file);
         if (s.width !== CARD.width || s.height !== CARD.height) fail(`${path.basename(file)}: 크기 ${s.width}x${s.height}`);

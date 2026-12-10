@@ -117,10 +117,12 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .doll { display: block; width: 100%; height: auto; overflow: visible; }
 .hands { position: absolute; left: var(--doll-x); top: calc(var(--ceiling) + var(--doll-y)); width: var(--doll-w); height: auto; z-index: 3; pointer-events: none; overflow: visible; }
 .lamb { position: absolute; left: var(--lamb-x); top: calc(var(--ceiling) + var(--lamb-y)); width: var(--lamb-w); height: auto; z-index: 1; overflow: visible; }
-/* js/config.js의 IMAGES에 적은 그림 파일. 종이의 위쪽 가장자리에 앉는다: 아래쪽을 종이 가장자리에 맞추고 --art-sink만큼 겹친다.
-   종이 위에 그려지도록 z-index는 인형의 손(.hands)과 같다 */
+/* js/config.js의 IMAGES에 적은 그림 파일.
+   인형은 종이 뒤에서 가슴 위만 내다본다: 머리 위에서 --art-doll-peek만큼이 종이의 위쪽 가장자리 위로 보이고, 그 아래는 종이에 가린다
+   (z-index가 종이보다 낮다). 누르면 뛰어오르며 조금 더 보인다.
+   어린 양은 종이의 위쪽 가장자리에 앉는다: 아래쪽을 가장자리에 맞추고 --art-sink만큼 겹친다. 종이 위에 그려지도록 z-index는 인형의 손(.hands)과 같다 */
 .doll-custom { display: block; width: 100%; height: auto; }
-.desk.custom-doll .doll-wrap { left: var(--art-doll-x); top: auto; bottom: calc(var(--paper-overlap) - var(--art-sink)); width: var(--art-doll-w); z-index: 3; }
+.desk.custom-doll .doll-wrap { left: var(--art-doll-x); top: calc(var(--ceiling) + var(--scene-h) - var(--paper-overlap) - var(--art-doll-peek)); width: var(--art-doll-w); }
 .lamb-custom { position: absolute; left: var(--art-lamb-x); bottom: calc(var(--paper-overlap) - var(--art-sink)); width: var(--art-lamb-w); height: auto; z-index: 3; }
 .desk.custom-doll .hands { display: none; }
 .desk.no-lamb .lamb, .desk.no-lamb .lamb-custom { display: none; }
@@ -330,14 +332,17 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .remind-foot .btn2 { height: var(--btn-h); font-size: 15px; }
 /* 인형 이야기 카드(js/story.js). 지난 할 일 알림과 같은 틀(.remind)을 쓰고 그 위에 뜬다. 글이 길면 가운데만 굴린다 */
 .story { z-index: 6; }
+.story .title { word-break: keep-all; }  /* 좁은 화면에서 제목이 두 줄이 되어도 낱말 가운데에서 끊기지 않는다 */
 .story-body { flex: 1 1 auto; min-height: 0; margin-top: 10px; overflow-y: auto; overscroll-behavior: contain; word-break: keep-all; }
+.story-body:focus-visible { outline-offset: -2px; border-radius: 8px; }  /* 굴러가는 자리라 테두리를 안쪽에 그린다 */
+/* 아래에 글이 더 있으면 보이는 자리의 아래 끝이 옅어진다. 아래 끝에 붙어 다니는 띠이고, 끝까지 굴리면 맨 아래의 빈 자리(출처 글 아래) 위에 놓여 글을 가리지 않는다 */
+.story-body::after { content: ""; position: sticky; bottom: 0; display: block; height: var(--story-fade); margin-top: calc(-1 * var(--story-fade)); background: linear-gradient(transparent, var(--paper)); pointer-events: none; }
 .story-body p { margin: 0 0 var(--story-gap); line-height: 1.6; text-wrap: pretty; }  /* 낱말 하나만 다음 줄로 넘어가지 않게 한다(지원하는 브라우저에서) */
-.story-mean { font-size: var(--text-small); color: var(--ink-soft); }
-.story-ref { white-space: nowrap; }
 .story-say { font-family: var(--font-display); font-size: var(--text); color: var(--ink); }
+.story-lines { padding-left: 12px; border-left: 3px solid var(--accent-soft); }  /* 세 순간을 한 줄씩 적은 문단 */
 .story-tip { padding: 9px 12px; border-radius: 12px; background: var(--accent-soft); font-size: var(--text-small); color: var(--ink-soft-tint); }
 .story-credit { text-wrap: balance; padding-top: var(--story-gap); border-top: 1.5px dashed var(--line); font-size: var(--text-small); color: var(--ink); }
-.story-body .story-note { margin-bottom: 0; font-size: var(--text-note); color: var(--ink-soft); }
+.story-body .story-note { margin-bottom: var(--story-fade); font-size: var(--text-note); color: var(--ink-soft); }
 .story-foot { grid-template-columns: 1fr; }
 .story-foot:has(a:not([hidden])) { grid-template-columns: 1fr 1fr; }
 .story-foot a.btn2 { display: flex; align-items: center; justify-content: center; text-decoration: none; }
