@@ -19,12 +19,14 @@ URL = INFO['url'].replace('https://', '').rstrip('/')   # 카드 아래에 적�
 TITLE = ('일상의 모든 순간,', '예수님과 함께')
 HEART = '바쁜 업무 속에서도 예수님과 동행하는 하루를 보내기를 바라는 마음으로 만든 메모지입니다.'
 THREE = '일정을 확인하는 달력부터 오늘의 할 일을 정리하는 투두리스트, 크고 작은 생각을 기록하는 메모지까지! 직장인에게 꼭 필요한 세 가지 기능을 한 장에 담았어요.'
-# 세 순간: (문구의 한 줄, 기능 이름표, 문구에서 그 기능을 이르는 말, 스크린샷)
+# 세 순간: (문구의 한 줄, 기능 이름표, 문구에서 그 기능을 이르는 말, 세 가지 기능 카드의 스크린샷, 그 순간의 카드에 쓰는 스크린샷)
+# 순간의 카드는 테마를 하나씩 달리해(풀밭, 눈 오는 날, 성탄) 테마마다 다른 인형을 보여 준다
 MOMENTS = [
-    ('하루를 계획하는 순간에도,', '달력', '일정을 확인하는 달력', 'cal'),
-    ('해야 할 일들로 분주한 순간에도,', '할 일', '오늘의 할 일을 정리하는 투두리스트', 'todo'),
-    ('잠시 생각을 정리하는 순간에도', '메모지', '크고 작은 생각을 기록하는 메모지', 'memo'),
+    ('하루를 계획하는 순간에도,', '달력', '일정을 확인하는 달력', 'cal', 'cal'),
+    ('해야 할 일들로 분주한 순간에도,', '할 일', '오늘의 할 일을 정리하는 투두리스트', 'todo', 'todo-snow'),
+    ('잠시 생각을 정리하는 순간에도', '메모지', '크고 작은 생각을 기록하는 메모지', 'memo', 'memo-xmas'),
 ]
+SAY = ('언제나 함께,', '임마누엘')  # 인형이 건네는 첫마디(js/text.js의 TEXT.doll.motto). 7번 카드의 말풍선
 REMEMBER = '늘 함께하시는 예수님을 기억할 수 있기를 바라요.'
 HOPE = '평범한 일상 속에서도 예수님과 함께하는 기쁨을 누리며, 우리의 모든 하루가 주님과 동행하는 하루가 되기를 소망합니다.'
 
@@ -75,12 +77,12 @@ S.append(f'''<section class="slide heart">{top(2)}
 S.append(f'''<section class="slide">{top(3)}
   <p class="say small">{THREE}</p>
   <div class="trio">''' + ''.join(
-    f'<figure><div class="mini"><img src="shots-ig/{img}.png" alt=""></div><figcaption>{label}</figcaption></figure>' for _, label, _, img in MOMENTS) + f'''</div>
+    f'<figure><div class="mini"><img src="shots-ig/{img}.png" alt=""></div><figcaption>{label}</figcaption></figure>' for _, label, _, img, _ in MOMENTS) + f'''</div>
   {foot()}
 </section>''')
 
 # 4~6. 세 순간
-for k, (line, label, what, img) in enumerate(MOMENTS):
+for k, (line, label, what, _, img) in enumerate(MOMENTS):
     S.append(f'''<section class="slide moment">{top(4 + k)}
   <div class="line"><span class="chip">{label}</span><h2>{line}</h2></div>
   {phone(img)}
@@ -91,7 +93,7 @@ for k, (line, label, what, img) in enumerate(MOMENTS):
 # 7. 기억
 S.append(f'''<section class="slide moment remember">{top(7)}
   <div class="line"><h2>{REMEMBER}</h2></div>
-  {phone('doll')}
+  <div class="stage">{phone('doll')}<p class="bubble">{SAY[0]} {SAY[1]}</p></div>
   <p class="what">인형을 톡 누르면 한마디를 건네요</p>
   {foot()}
 </section>''')
@@ -141,26 +143,30 @@ em { color: var(--accent); }
 .swipe span { margin-left: 8px; }
 /* 2. 만든 마음 */
 .heart .say { padding: 10px 10px 0; }
-.heart .hero { width: 540px; height: 640px; }
+.heart .hero { width: 590px; height: 770px; }
 /* 3. 세 가지 기능 */
 .trio { display: flex; gap: 26px; justify-content: center; }
 .trio figure { margin: 0; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; }
-.mini { width: 100%; height: 540px; border-radius: 28px; overflow: hidden; box-shadow: 0 14px 34px -12px rgba(50,40,20,.36); background: #fff; }
+.mini { width: 100%; height: 560px; border-radius: 28px; overflow: hidden; box-shadow: 0 14px 34px -12px rgba(50,40,20,.36); background: #fff; }
 .mini img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .trio figcaption { font-size: 40px; color: #fff; background: var(--accent); padding: 8px 30px; border-radius: 999px; }
 /* 4~7. 세 순간과 기억 */
 .line { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
 .chip { font-size: 34px; color: var(--accent); background: #fff; border: 2.5px dashed var(--accent); padding: 8px 28px; border-radius: 999px; }
 .line h2 { margin: 0; font-size: 68px; line-height: 1.25; color: var(--accent); text-wrap: balance; }
-.moment .phone { width: 470px; height: 700px; }
+.moment .phone { width: 464px; height: 833px; }  /* 화면 전체가 보이는 비율(390:700) */
 .remember .line h2 { font-size: 64px; }
-.remember .phone { height: 760px; }
+/* 7. 인형이 건네는 한마디를 말풍선으로 크게 보여 준다. 화면 속 하늘(인형 옆, 설정 버튼 아래, 탭 위)에 한 줄로 놓고 화면 오른쪽 밖으로 나가게 둔다. 꼬리는 인형 쪽을 가리킨다 */
+.stage { position: relative; align-self: center; }
+.bubble { position: absolute; left: 200px; top: 60px; padding: 12px 26px; white-space: nowrap; font-family: "Jua", "Noto Sans CJK KR", sans-serif; font-size: 32px; line-height: 1.25; color: var(--accent); text-align: center;
+  background: #fff; border: 3px solid var(--accent); border-radius: 30px; box-shadow: 0 10px 24px -10px rgba(30,70,50,.45); }
+.bubble::after { content: ""; position: absolute; left: -15px; bottom: 26px; width: 24px; height: 24px; background: #fff; border-left: 3px solid var(--accent); border-bottom: 3px solid var(--accent); transform: rotate(45deg); border-radius: 0 0 0 6px; }
 .what { text-align: center; font-size: 38px; color: var(--soft); }
 /* 8. 소망과 시작하는 법 */
 .end .say.hope { font-size: 46px; line-height: 1.55; }
 .start { display: flex; flex-direction: column; gap: 22px; }
 .qr-card { display: flex; align-items: center; gap: 40px; padding: 30px 40px; background: #fff; border-radius: 30px; box-shadow: 0 8px 26px -12px rgba(60,40,20,.3); }
-.qr { width: 250px; flex: none; } .qr svg { display: block; width: 100%; height: auto; }
+.qr { width: 270px; flex: none; } .qr svg { display: block; width: 100%; height: auto; }
 .qr-cap { font-size: 34px; color: var(--soft); }
 .url { margin-top: 10px; font-size: 38px; line-height: 1.3; color: var(--accent); }
 .free { margin-top: 14px; font-size: 27px; color: var(--soft); }

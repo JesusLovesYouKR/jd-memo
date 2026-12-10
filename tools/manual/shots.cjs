@@ -119,7 +119,12 @@ async function takeShots(browser, { appUrl, out, height, fontDir }) {
       await page.evaluate((t) => window.__jdm.fn.setTheme(t), t); await page.waitForTimeout(200);
       await page.screenshot({ path: `${out}/theme-${t}.png`, clip: { x: 0, y: 0, width: W, height: 300 } });
     }
-    await page.evaluate(() => window.__jdm.fn.setTheme('meadow'));
+    // 소개 카드에 쓰는 화면: 눈 오는 날 테마의 할 일, 성탄 테마의 메모지(카드마다 다른 테마와 인형을 보여 준다)
+    await page.evaluate(() => window.__jdm.fn.setTheme('snow')); await page.waitForTimeout(250);
+    await page.screenshot({ path: `${out}/todo-snow.png` });
+    await page.evaluate(() => { const f = window.__jdm.fn; f.setTheme('xmas'); f.setTab('memo'); }); await page.waitForTimeout(300);
+    await page.screenshot({ path: `${out}/memo-xmas.png` });
+    await page.evaluate(() => { const f = window.__jdm.fn; f.setTab('todo'); f.setTheme('meadow'); }); await page.waitForTimeout(200);
     // 인형 이야기 카드: 설정 창의 '이야기 보기'로 연다(인형을 연달아 세 번 눌러도 열린다)
     await page.click('#set-btn'); await page.waitForTimeout(300);
     await page.click('#pop [data-act="story"]'); await page.waitForTimeout(500);
