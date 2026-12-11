@@ -1,5 +1,6 @@
 // 아이콘 점검(크롬 엔진). icons/의 PNG와 그 원본 그림(icons/source.svg), 앱이 스스로 그리는 아이콘을 본다.
 //   icons/에 PNG 10개가 있고 이름대로의 크기인지, 매니페스트 두 개와 index.html이 가리키는 아이콘 파일이 있고 적힌 크기와 같은지
+//   아이콘 아래에 붙는 앱 이름이 창 제목, 매니페스트, 아이폰 홈 화면 이름, js/config.js에서 모두 같은지
 //   icons/의 PNG가 tools/icon-maker.html이 icons/source.svg로 만드는 그림과 같은지
 //     (원본 그림만 고치고 PNG를 다시 만들지 않은 경우를 잡는다. 파일을 가볍게 하려고 색 수를 줄인 만큼의 차이는 넘긴다)
 //   가득 찬 아이콘(안드로이드, 아이폰)에 투명한 곳이 없는지, 인형이 가운데 80% 원(안드로이드가 남기는 자리) 안에 있는지
@@ -100,6 +101,11 @@ const lookIn = async (url) => {
   }
   check('매니페스트의 아이콘이 모두 있는 파일이고 적힌 크기와 같다', !wrongSize.length, wrongSize.join(' / '));
   const linked = [...read('index.html').toString('utf8').matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+  // 앱 이름: 창 제목, 화면 읽기용 제목, 아이폰 홈 화면 이름, 매니페스트 두 개의 name과 short_name, 백업 파일 이름(APP.name)이 모두 같다
+  const html = read('index.html').toString('utf8'), cfg = read('js/config.js').toString('utf8');
+  const appNames = { title: (html.match(/<title>([^<]+)<\/title>/) || [])[1], h1: (html.match(/<h1 class="sr">([^<]+)<\/h1>/) || [])[1], apple: (html.match(/apple-mobile-web-app-title" content="([^"]+)"/) || [])[1], config: (cfg.match(/\n  name: '([^']+)'/) || [])[1] };
+  for (const mf of ['manifest.webmanifest', 'manifest.mac.webmanifest']) { const m = JSON.parse(read(mf).toString('utf8')); appNames[mf + ' name'] = m.name; appNames[mf + ' short_name'] = m.short_name; }
+  check('앱 이름이 모든 곳에서 같다', new Set(Object.values(appNames)).size === 1 && !!appNames.title, JSON.stringify(appNames));
   check('index.html이 가리키는 아이콘 파일이 있다', linked.length >= 3 && linked.every((f) => fs.existsSync(path.join(ROOT, f))), linked.join(', '));
 
   /* ── 3. icons/의 PNG는 원본 그림으로 만든 것 그대로다 ── */

@@ -59,13 +59,13 @@ qr = qr_svg(URL)
 BODY = f'''
 <section class="cover">
   <img class="cover-icon" src="cover-icon.png" alt="">
-  <h1>예수님 인형 메모지</h1>
-  <p class="motto">언제나 함께, 임마누엘</p>
+  <h1>언제나 함께</h1>
+  <p class="motto">일상의 모든 순간, 예수님과 함께</p>
   <p class="sub">사용 안내서</p>
   <p class="lead">할 일, 달력, 메모지를 한 창에 담은 작은 메모장이에요.<br>예수님 인형과 함께 오늘 할 일을 적고, 지난 일을 돌아보세요.</p>
   <div class="qr-box">
     <div class="qr">{qr}</div>
-    <div><p class="qr-cap">휴대폰 카메라로 비추면 바로 열려요</p><p class="url">{URL.replace('https://', '')}</p></div>
+    <div><p class="qr-cap">휴대폰은 카메라로 비추면 바로 열려요<br>컴퓨터는 주소를 누르거나 주소창에 적어 주세요</p><p class="url"><a href="{URL}">{URL.replace('https://', '')}</a></p></div>
   </div>
   <p class="ver">판 {VERSION} 기준 · {YEAR}년 {int(MONTH)}월</p>
 </section>
@@ -332,6 +332,7 @@ code { font-family: monospace; background: #F6F1E6; padding: 0 .3em; border-radi
 .qr svg { display: block; width: 100%; height: auto; }
 .qr-cap { margin: 0; color: var(--soft); }
 .url { margin: .2em 0 0; font-family: "Jua", sans-serif; color: var(--accent); word-break: break-all; }
+.url a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }  /* PDF에서 누르면 열린다 */
 .cover .ver { margin-top: 1.6em; color: var(--soft); }
 .toc ol { padding-left: 1.4em; }
 .toc li { margin: .25em 0; }
@@ -384,7 +385,7 @@ h1 { font-size: 24pt; } .cover .motto { font-size: 15pt; } .cover .sub { font-si
 
 
 def page(css):
-    return f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>예수님 인형 메모지 사용 안내서</title>{FONT_LINKS}<style>{BASE_CSS}{css}</style></head><body>{BODY}</body></html>'
+    return f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>언제나 함께 사용 안내서</title>{FONT_LINKS}<style>{BASE_CSS}{css}</style></head><body>{BODY}</body></html>'
 
 
 (WORK / 'manual-a4.html').write_text(page(A4_CSS), encoding='utf-8')

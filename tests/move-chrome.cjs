@@ -118,7 +118,7 @@ const add = async (page, text) => { await page.fill('#todo-input', text); await 
     const texts = body && body.days ? Object.values(body.days).flatMap((d) => (d.items || []).map((it) => it.text)) : [];
     check("'백업 저장'을 누른 뒤에도 안내가 열려 있고 저장했다고 알린다", saved.open && saved.label === '메모지가 이사했어요' && saved.toast === '백업 파일을 저장했어요', JSON.stringify({ open: saved.open, toast: saved.toast }));
     check('백업 파일에 적어 둔 할 일이 들어 있다', !!body && body.app === 'jesus-doll-memo' && texts.includes('어제 못 한 일') && texts.includes('오늘 할 일'), JSON.stringify(texts));
-    check('백업 파일의 이름에 앱 이름과 날짜가 있다', download.suggestedFilename() === '예수님-인형-메모지-백업-2026-12-08.json', download.suggestedFilename());
+    check('백업 파일의 이름에 앱 이름과 날짜가 있다', download.suggestedFilename() === '언제나-함께-백업-2026-12-08.json', download.suggestedFilename());
 
     // 안내를 닫으면 다음 확인 때 지난 할 일 알림이 뜬다
     await page.keyboard.press('Escape'); await page.waitForTimeout(100);

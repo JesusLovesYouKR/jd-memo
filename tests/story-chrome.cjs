@@ -85,10 +85,12 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
     await hideToast(page);
     await tapDoll(page, TAPS); await page.waitForTimeout(250);
     const s = await page.evaluate(() => { const st = document.getElementById('story'); return { open: !st.hidden, toast: !document.getElementById('toast').hidden, focus: document.activeElement === st, inert: document.querySelector('[role="tablist"]').inert, title: document.getElementById('story-title').textContent, body: st.innerText.replace(/\s+/g, ' '), lines: st.querySelector('.story-lines').innerText.split('\n').map((x) => x.trim()).filter(Boolean),
+      three: [...st.querySelectorAll('.story-say')][1].innerText.split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean),
       parts: ['.story-tip', '.story-note'].map((q) => st.querySelector(q).innerText.split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean)),  /* 붙여 둔 빈칸(&nbsp;)도 보통 빈칸으로 본다 */ link: !document.getElementById('story-link').hidden, cols: getComputedStyle(st.querySelector('.story-foot')).gridTemplateColumns.split(' ').length }; });
     check(`연달아 ${TAPS}번 누르면 이야기 카드가 열린다`, s.open && !s.toast && s.focus && s.inert, JSON.stringify({ ...s, body: undefined }));
     check('카드의 제목과 소개 글(받은 문구 그대로)', s.title === STORY_TITLE && ['바쁜 업무 속에서도 예수님과 동행하는 하루를 보내기를 바라는 마음으로 만든 메모지입니다.', '직장인에게 꼭 필요한 세 가지 기능을 한 장에 담았어요.', '평범한 일상 속에서도 예수님과 함께하는 기쁨을 누리며, 우리의 모든 하루가 주님과 동행하는 하루가 되기를 소망합니다.'].every((x) => s.body.includes(x)), s.title);
     check('눌러 보라는 안내와 출처 글은 문장마다 줄을 바꾼다', JSON.stringify(s.parts) === JSON.stringify([['인형과 어린 양, 언덕 위의 십자가를 눌러 보세요.', '한마디씩 건네 드려요.'], ['여기서 건네는 한마디는 성경 말씀을 쉬운 말로 풀어 쓴 것이에요.', '끝에 적힌 장절을 찾아 성경으로도 읽어 보세요.']]), JSON.stringify(s.parts));
+    check('세 가지 기능을 적은 문단은 기능마다 줄을 바꾼다', JSON.stringify(s.three.slice(0, 3)) === JSON.stringify(['일정을 확인하는 달력부터', '오늘의 할 일을 정리하는 투두리스트,', '크고 작은 생각을 기록하는 메모지까지!']) && s.three.slice(3).join(' ') === '직장인에게 꼭 필요한 세 가지 기능을 한 장에 담았어요.', JSON.stringify(s.three));
     check('세 순간은 한 줄씩 적는다', JSON.stringify(s.lines) === JSON.stringify(['하루를 계획하는 순간에도,', '해야 할 일들로 분주한 순간에도,', '잠시 생각을 정리하는 순간에도', '늘 함께하시는 예수님을 기억할 수 있기를 바라요.']), JSON.stringify(s.lines));
     check("크레딧은 팔로우온과 '1호 팬'까지만 적는다", s.body.includes('팔로우온에서 만들었어요') && s.body.includes('그 마음에 반한 1호 팬'));
     check('한마디가 풀어 쓴 말임을 밝히고 번역본 이름은 적지 않는다', s.body.includes('풀어 쓴') && s.body.includes('장절을 찾아') && !/새번역|개역|대한성서공회/.test(s.body));

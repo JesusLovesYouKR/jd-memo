@@ -18,7 +18,7 @@ const IG_DIR = path.join(OUT, 'instagram');
 const URL = 'https://jesuslovesyoukr.github.io/jd-memo/';
 const PORT = 8161;
 const PYTHON = process.env.PYTHON || 'python3';
-const PDFS = [['manual-a4.html', '예수님-인형-메모지-사용-안내서-A4.pdf'], ['manual-phone.html', '예수님-인형-메모지-사용-안내서-휴대폰.pdf']];
+const PDFS = [['manual-a4.html', '언제나-함께-사용-안내서-A4.pdf'], ['manual-phone.html', '언제나-함께-사용-안내서-휴대폰.pdf']];
 const CARD = { width: 1080, height: 1350 };          // 인스타그램 세로 4:5
 
 const problems = [];

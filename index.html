@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
 <!--
-  예수님 인형 메모지. 이 파일은 화면의 뼈대와 그려 둔 그림(SVG)이다.
+  언제나 함께(예수님 인형 메모지). 이 파일은 화면의 뼈대와 그려 둔 그림(SVG)이다.
+  앱의 이름은 여기의 title과 h1, apple-mobile-web-app-title, 매니페스트 두 개의 name과 short_name, js/config.js의 APP.name에 같게 적는다.
   값을 바꿀 때는 아래 두 파일을 본다.
     css/tokens.css   색, 글꼴, 크기, 여백
     js/config.js     기능 켜고 끄기, 그림 경로, 상태값, 제한, 시간, 저장 키
@@ -14,7 +15,7 @@
 <!-- 휴대폰이 다크 모드나 절전 모드여도 브라우저가 화면을 제멋대로 어둡게 칠하지 않게 한다. 밝은 화면을 지키는 선언은
      css/tokens.css 맨 위의 color-scheme: only light이고, 이 줄은 메타만 읽는 브라우저(삼성 인터넷)에 '다크 모드는 이 페이지가 챙긴다'고 알린다. -->
 <meta name="color-scheme" content="light dark">
-<title>예수님 인형 메모지</title>
+<title>언제나 함께</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">
@@ -26,7 +27,7 @@
 <meta name="theme-color" content="#FFFDF7">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="인형 메모지">
+<meta name="apple-mobile-web-app-title" content="언제나 함께">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/small-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/small-32.png">
@@ -57,7 +58,7 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
 <body>
 <div class="desk" id="desk" data-theme="meadow" data-boot>
 <main class="pad" id="app" tabindex="-1">
-  <h1 class="sr">예수님 인형 메모지</h1>
+  <h1 class="sr">언제나 함께</h1>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
@@ -395,7 +396,7 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
       </div>
       <div class="story-body" tabindex="0"><!-- 글이 길면 이 가운데만 굴러간다. 키보드로도 굴릴 수 있게 포커스를 받는다 -->
         <p class="story-say">바쁜 업무 속에서도 예수님과 동행하는 하루를 보내기를 바라는 마음으로 만든 메모지입니다.</p>
-        <p class="story-say">일정을 확인하는 달력부터 오늘의 할 일을 정리하는 투두리스트, 크고 작은 생각을 기록하는 메모지까지!<br>직장인에게 꼭 필요한 세 가지 기능을 한&nbsp;장에 담았어요.</p>
+        <p class="story-say">일정을 확인하는 달력부터<br>오늘의 할 일을 정리하는 투두리스트,<br>크고 작은 생각을 기록하는 메모지까지!<br>직장인에게 꼭 필요한 세 가지 기능을 한&nbsp;장에 담았어요.</p>
         <p class="story-say story-lines">하루를 계획하는 순간에도,<br>해야 할 일들로 분주한 순간에도,<br>잠시 생각을 정리하는 순간에도<br>늘 함께하시는 예수님을 기억할 수 있기를 바라요.</p>
         <p class="story-say">평범한 일상 속에서도 예수님과 함께하는 기쁨을 누리며, 우리의 모든 하루가 주님과 동행하는 하루가 되기를 소망합니다.</p>
         <p class="story-tip">인형과 어린 양, 언덕 위의 십자가를 눌러 보세요.<br>한마디씩 건네 드려요.</p>

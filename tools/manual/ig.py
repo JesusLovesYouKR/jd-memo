@@ -16,9 +16,10 @@ FONTS = pathlib.Path(INFO['fonts'])            # node_modules/@fontsource
 URL = INFO['url'].replace('https://', '').rstrip('/')   # 카드 아래에 적는 주소
 
 # ── 받은 문구(그대로) ──  \n은 줄을 바꾸는 자리다(카드에서 한 줄씩 놓는 조각이 된다, br()). 카드의 큰 글씨에 맞춰 문장이 갈리는 곳에만 넣었다
+APP_NAME = '언제나 함께'  # 앱 이름(index.html의 title, 매니페스트의 name과 같다). 카드 왼쪽 위와 표지에 쓴다
 TITLE = ('일상의 모든 순간,', '예수님과 함께')
 HEART = '바쁜 업무 속에서도 예수님과 동행하는 하루를 보내기를 바라는 마음으로 만든 메모지입니다.'
-THREE = '일정을 확인하는 달력부터 오늘의 할 일을 정리하는 투두리스트, 크고 작은 생각을 기록하는 메모지까지!\n직장인에게 꼭 필요한 세 가지 기능을 한 장에 담았어요.'
+THREE = '일정을 확인하는 달력부터\n오늘의 할 일을 정리하는 투두리스트,\n크고 작은 생각을 기록하는 메모지까지!\n직장인에게 꼭 필요한 세 가지 기능을 한 장에 담았어요.'
 # 세 순간: (문구의 한 줄, 기능 이름표, 문구에서 그 기능을 이르는 말, 세 가지 기능 카드의 스크린샷, 그 순간의 카드에 쓰는 스크린샷)
 # 순간의 카드는 테마를 하나씩 달리해(풀밭, 눈 오는 날, 성탄) 테마마다 다른 인형을 보여 준다
 MOMENTS = [
@@ -43,7 +44,7 @@ N = 8
 
 
 def top(i):
-    return (f'<div class="top"><span class="brand"><img src="cover-icon.png" alt="">예수님 인형 메모지</span>'
+    return (f'<div class="top"><span class="brand"><img src="cover-icon.png" alt="">{APP_NAME}</span>'
             f'<span class="pg">{i} / {N}</span></div>')
 
 
@@ -65,7 +66,7 @@ S = []
 S.append(f'''<section class="slide cover">{top(1)}
   <div class="cover-main">
     <img class="cover-icon" src="cover-icon.png" alt="">
-    <p class="app">예수님 인형 메모지</p>
+    <p class="app">{APP_NAME}</p>
     <h1>{TITLE[0]}<br>{TITLE[1]}</h1>
   </div>
   <div class="swipe">옆으로 넘겨 보세요 <span>→</span></div>
@@ -107,7 +108,8 @@ S.append(f'''<section class="slide moment remember">{top(7)}
 S.append(f'''<section class="slide end">{top(8)}
   <p class="say hope">{br(HOPE)}</p>
   <div class="start">
-    <div class="qr-card"><div class="qr">{QR}</div><div><p class="qr-cap">카메라로 비추면 바로 열려요</p><p class="url">jesuslovesyoukr.github.io/<br>jd-memo</p><p class="free">가입 없이 · 인터넷 없이도 · 휴대폰과 컴퓨터</p></div></div>
+    <div class="addr"><p class="addr-cap">주소창에 이렇게 적어 주세요</p><p class="addr-url">{URL}</p><p class="free">가입 없이 · 인터넷 없이도 · 휴대폰과 컴퓨터</p></div>
+    <div class="qr-card"><div class="qr">{QR}</div><div><p class="qr-cap">휴대폰은 카메라로<br>비추면 바로 열려요</p></div></div>
     <div class="plat">
       <div><b>아이폰</b><span>사파리 → 공유 버튼 → <em>홈 화면에 추가</em></span></div>
       <div><b>안드로이드</b><span>크롬 → 메모지 설정 → <em>홈 화면에 추가</em></span></div>
@@ -171,8 +173,13 @@ em { color: var(--accent); }
 /* 8. 소망과 시작하는 법 */
 .end .say.hope { font-size: 46px; line-height: 1.55; }
 .start { display: flex; flex-direction: column; gap: 22px; }
-.qr-card { display: flex; align-items: center; gap: 40px; padding: 30px 40px; background: #fff; border-radius: 30px; box-shadow: 0 8px 26px -12px rgba(60,40,20,.3); }
-.qr { width: 270px; flex: none; } .qr svg { display: block; width: 100%; height: auto; }
+/* 주소가 먼저다. 컴퓨터로 보는 사람은 QR 코드를 찍을 수 없고, 인스타그램은 그림 속 글자를 눌러 열 수 없다 */
+.addr { padding: 26px 36px 24px; background: var(--accent); border-radius: 30px; text-align: center; box-shadow: 0 10px 26px -12px rgba(30,70,50,.55); }
+.addr-cap { font-size: 30px; color: #DCEFE4; }
+.addr-url { margin-top: 6px; font-family: "Jua", "Noto Sans CJK KR", sans-serif; font-size: 50px; line-height: 1.2; color: #fff; letter-spacing: .5px; }
+.addr .free { margin-top: 10px; color: #DCEFE4; }
+.qr-card { display: flex; align-items: center; gap: 32px; padding: 20px 36px; background: #fff; border-radius: 30px; box-shadow: 0 8px 26px -12px rgba(60,40,20,.3); }
+.qr { width: 190px; flex: none; } .qr svg { display: block; width: 100%; height: auto; }
 .qr-cap { font-size: 34px; color: var(--soft); }
 .url { margin-top: 10px; font-size: 38px; line-height: 1.3; color: var(--accent); }
 .free { margin-top: 14px; font-size: 27px; color: var(--soft); }

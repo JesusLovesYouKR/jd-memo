@@ -5,7 +5,7 @@
 //
 // 쓰는 법(Node 18 이상, 설치할 것 없음):
 //   node tools/make-single.mjs artifact 결과.html
-//   node tools/make-single.mjs single "예수님 인형 메모지.html"
+//   node tools/make-single.mjs single "언제나 함께.html"
 //
 // 하는 일: css/*.css를 <style>로, js/main.js와 그것이 불러오는 모듈을 <script> 하나로 넣는다.
 // 모듈은 불러오는 것이 먼저 오도록 차례를 정해 이어 붙이고, import 줄과 export 낱말을 지운다.
