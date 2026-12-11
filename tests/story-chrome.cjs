@@ -137,6 +137,9 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
     const words = await page.evaluate(() => ({ empty: document.getElementById('empty-title').textContent, sub: document.querySelector('.empty-sub').textContent, ph: document.getElementById('todo-input').placeholder, hint: document.querySelector('#remind .remind-hint').textContent }));
     check('빈 화면과 입력 칸의 글귀', words.empty === '오늘도 함께 걸어요' && words.ph === '할 일을 적어 보세요' && words.sub.includes('Enter'), JSON.stringify(words));
     check('지난 할 일 알림의 글귀', words.hint.startsWith('괜찮아요, 담대하게 오늘 다시 시작해요.'), words.hint);
+    // 알림 안내는 세 줄이다: 다독이는 말, 동그라미와 '오늘로', 그리고 '미뤄 둘 일은'부터 한 줄(알림 장이 닫혀 있어도 보이게 <br>로 나눈 조각을 본다)
+    const hintLines = await page.evaluate(() => document.querySelector('#remind .remind-hint').innerHTML.split(/<br\s*\/?>/).map((t) => t.replace(/&nbsp;/g, ' ').trim()));
+    check("알림 안내가 세 줄이고 셋째 줄은 '미뤄 둘 일은'으로 시작한다", hintLines.length === 3 && hintLines[1].endsWith("'오늘로'를,") && hintLines[2].startsWith('미뤄 둘 일은'), JSON.stringify(hintLines));
     // '수고'는 윗사람이 아랫사람에게 하는 말이라 화면 글귀에 쓰지 않는다(설명하는 주석은 빼고 본다)
     const shown = fs.readFileSync(path.join(__dirname, '..', 'js', 'text.js'), 'utf8').replace(/\/\/.*$/gm, '') + fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     check("화면 글귀에 '수고'가 없다", !shown.includes('수고'));
