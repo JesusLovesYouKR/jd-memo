@@ -5,8 +5,8 @@
 export const APP = Object.freeze({
   name: '언제나 함께',  // 앱 이름. 백업 파일 이름과 공유 제목에 쓴다. 화면의 이름은 index.html과 매니페스트에 있다(2026-12-11에 '예수님 인형 메모지'에서 바꿈)
   id: 'jesus-doll-memo',       // 백업 파일 안에 적는 앱 표시
-  version: '2026-12-14.1',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
-  backupVersion: 3,            // 백업 파일 형식의 판. 2부터 할 일에 state가, 3부터 분류와 매일 할 일(plan)과 할 일의 분류(g)가 들어간다
+  version: '2026-12-14.2',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
+  backupVersion: 3,            // 백업 파일 형식의 판. 2부터 할 일에 state가, 3부터 분류와 매일 할 일(plan), 할 일의 분류(g), 둘째 장부터의 메모(notes)가 들어간다
 });
 
 /* ───────── 기능 켜고 끄기 ───────── */
@@ -26,6 +26,7 @@ export const FEATURES = Object.freeze({
   diag: true,        // 설정 창 맨 아래의 판 번호를 빠르게 다섯 번 누르면 진단 정보 창이 열린다
   cross: true,       // 위쪽 그림에 작은 십자가를 둔다. 누르면 대속을 말하는 말씀 한 줄이 뜬다(말씀은 js/text.js의 TEXT.cross)
   cats: true,        // 할 일 분류. 분류를 만들면 할 일 탭에 분류 칩 줄이 보이고, 할 일의 동그라미가 분류 색을 띤다(js/cats.js). 끄면 칩 줄과 색, 설정 창의 '할 일 분류'가 사라진다. 저장된 분류는 그대로 남는다
+  memos: true,       // 메모를 여러 장 쓴다(js/memo.js). 메모지 탭에 '메모 목록'과 '새 메모'가 생긴다. 끄면 첫 장 하나만 보인다. 둘째 장부터 적어 둔 것은 그대로 남는다
   routines: true,    // 매일 할 일. 적어 둔 할 일이 날이 바뀐 뒤 처음 열 때 오늘 목록에 자동으로 들어간다(js/routine.js). 끄면 버튼과 자동으로 넣기가 멈춘다. 적어 둔 것은 그대로 남는다
 });
 
@@ -86,6 +87,9 @@ export const ROUTINE = Object.freeze({
   weekdays: Object.freeze([1, 2, 3, 4, 5]),        // '평일'로 부르는 요일
 });
 
+// 메모 여러 장. 첫 장은 예전부터 있던 메모(store.memo)이고 이 id로 부른다. 저장되는 값(기억해 둔 마지막 메모)이므로 바꾸지 않는다
+export const MEMO = Object.freeze({ mainId: 'main' });
+
 /* ───────── 제한 ───────── */
 export const LIMITS = Object.freeze({
   itemText: 200,        // 할 일 한 줄에 입력할 수 있는 글자 수
@@ -98,6 +102,8 @@ export const LIMITS = Object.freeze({
   cats: 8,              // 만들 수 있는 분류의 수
   catName: 12,          // 분류 이름의 글자 수
   routines: 30,         // 적어 둘 수 있는 매일 할 일의 수
+  memos: 50,            // 메모의 수(첫 장을 빼고 더 만들 수 있는 수). 한 장의 글자 수는 memoText
+  memoTitle: 40,        // 메모 목록에 제목(첫 줄)으로 보이는 글자 수
   planDeletes: 200,     // 분류와 매일 할 일을 지운 기록을 남겨 두는 수
   overdueDays: 30,      // 지난 할 일을 며칠 전 것까지 살피는지
   vocText: 1000,        // 의견 한 건의 글자 수
@@ -171,6 +177,7 @@ export const KEYS = Object.freeze({
   placed: 'jdm:placed',     // 설치한 Claude 앱: 창을 처음 자리에 놓았다는 표시
   reloaded: 'jdm:reloaded', // (sessionStorage) 새 판으로 스스로 새로 고친 시각
   voc: 'jdm:voc:v1',        // 인터넷이 없어 아직 보내지 못한 의견
+  memos: 'jdm:memos:v1:',   // 둘째 장부터의 메모. 뒤에 저장 이름이 붙는다. 첫 장은 예전처럼 data의 memo다(2026-12-14부터)
   plan: 'jdm:plan:v1:',     // 분류와 매일 할 일. 뒤에 저장 이름이 붙는다. 할 일(data)과 따로 두어, 예전 판의 창이 할 일을 저장할 때 함께 지워지지 않게 한다(2026-12-14부터)
 });
 

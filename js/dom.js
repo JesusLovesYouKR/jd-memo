@@ -14,7 +14,7 @@ export const el = {
   // 할 일 탭
   todoTitle: $('todo-title'), todoToday: $('todo-today'), todoCount: $('todo-count'), todoBar: $('todo-bar'),
   carry: $('carry-btn'), list: $('todo-list'), empty: $('todo-empty'), emptyTitle: $('empty-title'), input: $('todo-input'),
-  rtBtn: $('rt-btn'), catRow: $('cat-row'), emptySub: app.querySelector('#todo-empty .empty-sub'),
+  rtBtn: $('rt-btn'), catRow: $('cat-row'), todoTools: $('todo-tools'), toolsSep: $('tools-sep'), emptySub: app.querySelector('#todo-empty .empty-sub'),
   // 매일 할 일 장, 분류 장
   rtSheet: $('rt-sheet'), rtBody: $('rt-body'), rtInput: $('rt-input'), rtSave: $('rt-save'), rtDays: $('rt-days'), rtCats: $('rt-cats'), rtEditing: $('rt-editing'),
   catSheet: $('cat-sheet'), catList: $('cat-list'), catInput: $('cat-input'),
@@ -22,6 +22,7 @@ export const el = {
   calTitle: $('cal-title'), calToday: $('cal-today'), calGrid: $('cal-grid'), sumDay: $('sum-day'), sumInfo: $('sum-info'),
   // 메모지 탭
   memo: $('memo-text'), memoState: $('memo-state'),
+  memoListView: $('memo-list-view'), memoNoteView: $('memo-note-view'), memoList: $('memo-list'), memoCount: $('memo-count'), memoHead: $('memo-head'),
   // 지난 할 일 알림
   remind: $('remind'), remindTitle: $('remind-title'), remindList: $('remind-list'),
   // 인형 이야기 카드

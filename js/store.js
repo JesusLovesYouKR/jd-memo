@@ -8,6 +8,11 @@
 //     u: 이 날을 마지막으로 고친 시각,
 //   }
 //   store.memo = { text, u }
+//   store.notes = {                        // 둘째 장부터의 메모(2026-12-14부터). 첫 장은 store.memo. 따로 저장한다(persist.js, KEYS.memos)
+//     items: [{ id, text, c, t }],           // c: 만든 시각, t: 마지막으로 고친 시각
+//     del: { id: 지운 시각 },
+//     u: 마지막으로 고친 시각,
+//   }
 //   store.plan = {                         // 분류와 매일 할 일(2026-12-14부터). 할 일과 따로 저장한다(persist.js, KEYS.plan)
 //     cats: [{ id, name, color, c, t }],     // 분류. color: CAT_COLORS 값, c: 순서 값, t: 마지막으로 고친 시각
 //     routines: [{ id, text, days, g, c, t }],  // 매일 할 일. days: 들어갈 요일(0 일요일 … 6 토요일), g: 분류 id('' 없음)
@@ -16,12 +21,13 @@
 //   }
 // 매일 할 일에서 온 할 일은 id가 'r:매일 할 일 id:날짜'다(ROUTINE.idPrefix). 그래서 몇 번을 넣어도 하루에 하나이고, 지운 것은 지운 기록에 남아 다시 들어가지 않는다.
 
-import { FEATURES, ITEM_STATE, LIMITS, TIMING, CAT_COLORS, ROUTINE } from './config.js';
+import { FEATURES, ITEM_STATE, LIMITS, TIMING, CAT_COLORS, ROUTINE, MEMO } from './config.js';
 import { EVT, emit } from './hub.js';
 import { now, addDays, parseKey } from './dates.js';
 
 export const emptyPlan = () => ({ cats: [], routines: [], del: {}, u: 0 });
-export const store = { days: {}, memo: { text: '', u: 0 }, plan: emptyPlan() };
+export const emptyNotes = () => ({ items: [], del: {}, u: 0 });
+export const store = { days: {}, memo: { text: '', u: 0 }, notes: emptyNotes(), plan: emptyPlan() };
 
 const STATES = Object.values(ITEM_STATE);
 const uid = () => now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -337,4 +343,82 @@ export function followRoutine(r, oldText, key) {
   const it = findItem(key, routineItemId(r, key)); if (!it || it.state !== ITEM_STATE.TODO || it.text !== oldText) return;
   it.text = r.text; if (r.g) it.g = r.g; else delete it.g;
   it.t = Math.max(now(), it.t + 1); touch(key);
+}
+
+/* ───────── 메모 여러 장(store.notes) ─────────
+   첫 장은 store.memo(예전부터 있던 메모)이고, 둘째 장부터 여기에 있다. 장마다 고친 시각(t)이 있고 지우면 지운 기록(del)을 남긴다.
+   합칠 때 장마다 나중에 고친 쪽이 이긴다. 바뀌면 장마다 'm_id' 열쇠로 알려, 계정 저장(sync.js)이 그 장만 보낸다 */
+function cleanNote(x) {
+  if (!x || typeof x !== 'object') return null;
+  const id = cleanId(x.id); if (!id || id === MEMO.mainId) return null;
+  const c = time(x.c, 0);
+  return { id, text: typeof x.text === 'string' ? x.text.slice(0, LIMITS.memoText) : '', c, t: time(x.t, c) };
+}
+export function cleanNotes(x) {
+  const out = emptyNotes();
+  if (!x || typeof x !== 'object') return out;
+  if (Array.isArray(x.items)) for (const v of x.items.slice(0, LIMITS.memos * 4)) { const n = cleanNote(v); if (n) out.items.push(n); }
+  if (x.del && typeof x.del === 'object') for (const [id, t] of Object.entries(x.del).slice(0, LIMITS.planDeletes)) if (Number.isFinite(t)) out.del[String(id).slice(0, LIMITS.idLength)] = t;
+  out.u = time(x.u, 0);
+  return mergeNotes(out, null);
+}
+export function mergeNotes(a, b) {
+  a = a || emptyNotes(); b = b || emptyNotes();
+  const del = { ...a.del };
+  for (const [id, t] of Object.entries(b.del)) del[id] = Math.max(del[id] || 0, t);
+  const d = Object.fromEntries(Object.entries(del).sort((x, y) => y[1] - x[1]).slice(0, LIMITS.planDeletes));
+  return { items: mergeList(a.items, b.items, del), del: d, u: Math.max(a.u || 0, b.u || 0) };
+}
+const noteSig = (n) => (n ? JSON.stringify([n.text, n.c, n.t]) : '');
+export const notesSig = (p) => JSON.stringify([p.items.map((x) => [x.id, x.text, x.c, x.t]), Object.keys(p.del).sort().map((k) => [k, p.del[k]])]);
+export const hasNotes = (p) => p.items.length > 0 || Object.keys(p.del).length > 0;
+export const noteOf = (id) => store.notes.items.find((x) => x.id === id);
+// 합친 결과를 넣는다(다른 창, 백업 파일, 계정). 달라진 장마다 알린다. 달라진 것이 있으면 true
+export function mergeIntoNotes(incoming) {
+  const cur = store.notes, merged = mergeNotes(cur, cleanNotes(incoming));
+  if (notesSig(merged) === notesSig(cur)) return false;
+  const ids = new Set([...cur.items, ...merged.items].map((x) => x.id).concat(Object.keys(merged.del)));
+  const before = new Map(cur.items.map((x) => [x.id, noteSig(x)])), after = new Map(merged.items.map((x) => [x.id, noteSig(x)]));
+  merged.u = Math.max(now(), merged.u + 1); store.notes = merged;
+  for (const id of ids) if (before.get(id) !== after.get(id) || cur.del[id] !== merged.del[id]) emit(EVT.DATA, { key: 'm_' + id });
+  return true;
+}
+function touchNote(id, pushDelay) {
+  store.notes.u = Math.max(now(), store.notes.u + 1);
+  emit(EVT.DATA, { key: 'm_' + id, pushDelay });
+}
+export function addNote() {
+  if (store.notes.items.length >= LIMITS.memos) return null;
+  const t = now(), n = { id: uid(), text: '', c: t, t };
+  store.notes.items.push(n); touchNote(n.id);
+  return n;
+}
+export function setNote(id, text) {
+  const n = noteOf(id); if (!n || n.text === text) return;
+  n.text = text.slice(0, LIMITS.memoText); bump(n); touchNote(id, TIMING.pushMemo);
+}
+export function removeNote(id) {
+  const p = store.notes, i = p.items.findIndex((x) => x.id === id); if (i < 0) return null;
+  const [n] = p.items.splice(i, 1);
+  p.del[id] = Math.max(now(), n.t + 1); touchNote(id);
+  return n;
+}
+export function restoreNote(n) {  // removeNote가 돌려준 것을 다시 넣는다(되돌리기)
+  const p = store.notes; if (noteOf(n.id)) return;
+  p.items.push({ ...n, t: Math.max(now(), (p.del[n.id] || 0) + 1) });
+  delete p.del[n.id]; touchNote(n.id);
+}
+// 계정에서 받은 장 하나(sync.js). data는 { text, c, t } 또는 지운 표시 { del }. 이 기기의 것과 합친다.
+// 돌려주는 값: changed(이 기기의 것이 바뀌었는지), pushBack(이 기기의 것이 더 새로워 되돌려 보내야 하는지)
+export function takeRemoteNote(id, data) {
+  const remote = emptyNotes();
+  if (Number.isFinite(data.del)) remote.del[id] = data.del;
+  else { const n = cleanNote({ ...data, id }); if (n) remote.items.push(n); }
+  const cur = store.notes, merged = mergeNotes(cur, remote);
+  const mine = merged.items.find((x) => x.id === id), was = cur.items.find((x) => x.id === id);
+  const changed = noteSig(mine) !== noteSig(was) || (merged.del[id] || 0) !== (cur.del[id] || 0);
+  if (changed) store.notes = merged;
+  const theirs = remote.items[0];
+  const pushBack = mine ? !theirs || noteSig(mine) !== noteSig(theirs) : (merged.del[id] || 0) > (remote.del[id] || 0);
+  return { changed, pushBack };
 }

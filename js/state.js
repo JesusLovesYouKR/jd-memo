@@ -1,6 +1,6 @@
 // 화면 상태. 데이터(store.js)가 아닌 것, 곧 "지금 무엇을 보고 있는가"와 "어디에서 열렸는가"를 담는다.
 
-import { TAB, THEMES, FIRST_THEME, THEME_BY_MONTH, INSTALL, KEYS } from './config.js';
+import { TAB, THEMES, FIRST_THEME, THEME_BY_MONTH, INSTALL, KEYS, MEMO } from './config.js';
 import { LS } from './storage.js';
 import { todayKey } from './dates.js';
 
@@ -16,10 +16,14 @@ export const prefs = Object.assign({
   autoRemind: true, // 지난 할 일 알림을 다음 날 처음 열 때 스스로 띄울지. 설정 창의 '지난 할 일'에서 켜고 끈다
   groupView: false, // 할 일을 분류별로 묶어 볼지. 설정 창의 '할 일 분류'에서 고른다(2026-12-14부터)
   fold: [],         // 묶어 보기에서 접어 둔 분류의 id. 분류 없음은 '-'
+  memoView: 'note', // 메모지 탭에서 마지막에 보던 화면: 'note'(메모 한 장) 또는 'list'(메모 목록). 다시 열면 그 화면으로 연다(2026-12-14부터)
+  memoId: MEMO.mainId,  // 마지막에 보던 메모. 첫 장은 MEMO.mainId
 }, LS.json(KEYS.ui) || {});
 if (!isTheme(prefs.theme)) prefs.theme = isTheme(FIRST_THEME) ? FIRST_THEME : seasonTheme();
 prefs.autoRemind = prefs.autoRemind !== false;  // 2026-12-02.5까지의 설정에는 이 항목이 없다. 없으면 켜 둔 것으로 본다
 prefs.groupView = prefs.groupView === true;
+if (prefs.memoView !== 'list') prefs.memoView = 'note';
+if (typeof prefs.memoId !== 'string' || !prefs.memoId) prefs.memoId = MEMO.mainId;
 prefs.fold = Array.isArray(prefs.fold) ? prefs.fold.filter((x) => typeof x === 'string').slice(0, 50) : [];
 export const savePrefs = () => LS.set(KEYS.ui, JSON.stringify(prefs));
 

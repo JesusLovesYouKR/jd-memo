@@ -38,6 +38,9 @@ export const TEXT = Object.freeze({
     all: '전체',
     none: '분류 없음',
     manage: '분류 고치기',
+    make: '분류 만들기',      // 분류가 하나도 없을 때 도구 줄에 보이는 칩
+    newChip: '새 분류',       // 할 일을 고칠 때 그 자리에서 분류를 만드는 칩
+    newName: '새 분류 이름',
     rowLabel: '분류로 보기',
     pickLabel: (text) => `${text}의 분류`,
     colorLabel: (name) => `${name} 색 바꾸기`,
@@ -94,6 +97,16 @@ export const TEXT = Object.freeze({
   },
 
   memo: {
+    count: (n) => `메모 ${n}장`,
+    untitled: '새 메모',          // 아무것도 적지 않은 메모의 제목
+    today: '오늘',
+    yesterday: '어제',
+    date: (m, d) => `${m}월 ${d}일`,
+    fullDate: (y, m, d) => `${y}. ${m}. ${d}.`,
+    deleted: '메모를 지웠어요',
+    emptied: '첫 메모를 비웠어요',  // 첫 장은 지우지 않고 비운다
+    full: (n) => `메모는 ${n + 1}장까지 쓸 수 있어요`,
+    openLabel: (title, when) => `${title}, ${when} 고침`,
     saving: '저장 중…',
     saved: '자동 저장됨',
     failed: '이 기기에 저장하지 못했어요',

@@ -59,6 +59,7 @@ body:has(.desk[data-boot]) { background: var(--paper); } /* 그동안은 종이 
    그래서 커서가 빠진 뒤 잠깐(TIMING.typingEnd) 뒤에 .typing을 뗀다. 컴퓨터에는 두 표시가 붙지 않아 낮은 창에서도 접지 않는다 */
 @media (max-height: 480px) {
   .desk.kb-up.typing .scene { display: none; }
+  .desk.kb-up.typing .tools { display: none; }  /* 자판이 올라와 쓰는 동안에는 도구 줄(매일 할 일, 분류 칩)도 접어 목록을 지킨다 */
   .desk.kb-up.typing .paper { margin-top: max(var(--paper-gap), env(safe-area-inset-top)); }
 }
 
@@ -312,6 +313,33 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .desk[data-theme="meadow"] .art-meadow,
 .desk[data-theme="snow"] .art-snow,
 .desk[data-theme="xmas"] .art-xmas { display: block; }
+/* 메모 여러 장(js/memo.js): 목록 화면과 쓰는 화면 */
+.memo-note-view, .memo-list-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.memo-note-view[hidden], .memo-list-view[hidden], .memo-head[hidden] { display: none; }
+.memo-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--stack-gap); }
+.memo-back {
+  display: inline-flex; align-items: center; gap: 2px; height: var(--nav-h); padding: 0 10px 0 4px; border-radius: 10px;
+  border: 1.5px solid var(--line); background: var(--paper); font-family: var(--font-display); font-size: var(--text-ui); color: var(--ink);
+}
+.memo-back:hover { border-color: var(--ink-soft); }
+.memo-back svg { width: 16px; height: 16px; }
+.memo-del { width: var(--nav-h); padding: 0; color: var(--ink-soft); }
+.memo-del:hover { color: var(--sun); }
+.memo-list { flex: 1; min-height: 0; overflow-y: auto; margin: var(--stack-gap) -6px 0; padding: 0 6px; list-style: none; }
+.memo-card {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; margin-bottom: var(--memo-card-gap); padding: var(--memo-card-pad); text-align: left;
+  border: 1.5px solid var(--line); border-radius: var(--memo-card-radius); background: var(--paper);
+}
+.memo-card:hover { border-color: var(--ink-soft); }
+.memo-card-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: var(--text); color: var(--ink); }
+.memo-card-title.empty { color: var(--ink-soft); }
+.memo-card-when { font-size: var(--text-small); color: var(--ink-soft); white-space: nowrap; }
+.memo-card-preview { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-small); color: var(--ink-soft); }
+.memo-new {
+  flex: none; margin-top: var(--stack-gap); height: var(--btn-h); border-radius: 12px; border: 1.5px dashed var(--accent);
+  background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: var(--text-btn);
+}
+.memo-new:hover { filter: brightness(.97); }
 .memo-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: var(--text-small); color: var(--ink-soft); }
 
 /* ── 지난 할 일 알림: 종이를 덮는 한 장 ── */
@@ -339,8 +367,30 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 [data-color="green"] { --c: var(--cat-green); }
 [data-color="orange"] { --c: var(--cat-orange); }
 [data-color="brown"] { --c: var(--cat-brown); }
-.cats { flex: none; display: flex; gap: var(--cat-gap); margin: var(--cat-gap) -6px 0; padding: 1px 6px 2px; overflow-x: auto; scrollbar-width: none; }
-.cats::-webkit-scrollbar { display: none; }
+.cats, .tools { flex: none; display: flex; align-items: center; gap: var(--cat-gap); margin: var(--cat-gap) -6px 0; padding: 1px 6px 2px; overflow-x: auto; scrollbar-width: none; }
+.cats::-webkit-scrollbar, .tools::-webkit-scrollbar { display: none; }
+/* 진행 표시와 도구 줄. 낮은 화면(눕힌 휴대폰, 자판이 올라온 휴대폰, 컴퓨터의 낮은 창과 고정한 작은 창)에서는 한 줄로 붙여
+   목록이 보이는 줄을 지킨다. 그때 진행 막대는 --bar-min 너비로 줄고, 도구 줄이 남은 자리를 쓰며 옆으로 밀린다 */
+.meta { flex: none; display: flex; flex-direction: column; }
+@media (max-height: 600px) {
+  .meta { flex-direction: row; align-items: center; gap: 10px; margin-top: var(--prog-gap); }
+  .meta .prog { flex: 0 0 auto; margin-top: 0; }
+  .meta .bar { flex: none; width: var(--bar-min); }
+  .meta .tools { flex: 1 1 0; min-width: 0; margin: 0 -6px 0 0; padding: 1px 6px 2px 0; }
+  .edit-cats.lone { display: none; }  /* 분류가 없을 때 고칠 때의 '＋ 새 분류'는 줄을 늘리므로 낮은 화면에서는 빼고, 도구 줄의 '＋ 분류 만들기'로 만든다 */
+}
+/* 도구 줄: 매일 할 일 | 분류 칩. 줄 전체가 옆으로 밀린다 */
+.tools[hidden] { display: none; }
+.cat-chips { flex: none; display: flex; gap: var(--cat-gap); }
+.cat-chips[hidden] { display: none; }
+.tools-sep { flex: none; width: 1.5px; height: calc(var(--cat-h) * .6); margin: 0 2px; background: var(--line); }
+.tools-sep[hidden] { display: none; }
+.cat.new { border-style: dashed; color: var(--ink-soft); gap: 4px; }
+.cat.new svg { width: 13px; height: 13px; }
+.cat-new-input {
+  flex: none; width: 9em; height: var(--cat-h); padding: 0 10px; border-radius: calc(var(--cat-h) / 2); border: 1.3px solid var(--accent); background: var(--paper);
+  font-size: var(--text-edit); color: var(--ink); outline: none; box-shadow: 0 0 0 3px var(--accent-soft);
+}
 .cat {
   flex: none; display: inline-flex; align-items: center; gap: 5px; height: var(--cat-h); padding: 0 10px; border-radius: calc(var(--cat-h) / 2);
   border: 1.3px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-display); font-size: var(--text-ui); white-space: nowrap;

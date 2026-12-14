@@ -44,8 +44,7 @@ export function renderTodoMeta() {
   el.list.hidden = items.length === 0; el.empty.hidden = items.length > 0;
   el.emptyTitle.textContent = fc ? TEXT.todo.emptyIn(fc.name) : ui.day === ui.today ? TEXT.todo.emptyToday : TEXT.todo.emptyOther;
   el.input.placeholder = fc ? TEXT.todo.placeholderIn(fc.name) : TEXT.todo.placeholder;
-  el.rtBtn.hidden = !FEATURES.routines;
-  renderCatRow();
+  renderCatRow();  // 도구 줄: 매일 할 일 버튼과 분류 칩
   const left = ui.day === ui.today ? overdueItems(ui.today).length : 0;
   el.carry.hidden = left === 0;
   if (left) el.carry.textContent = FEATURES.reminder ? TEXT.todo.overdue(left) : TEXT.todo.carry(left);
@@ -180,7 +179,7 @@ export function startEdit(row) {
     if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); finishEdit(true); focusInput(); }  // 한글을 조합하는 중의 Enter는 넘긴다
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finishEdit(false); }
   });
-  inp.addEventListener('blur', () => finishEdit(true));
+  inp.addEventListener('blur', (e) => { if (e.relatedTarget && li.contains(e.relatedTarget)) return; finishEdit(true); });  // 같은 줄의 '새 분류' 칸으로 옮겨 가면 고치기를 이어 간다
 }
 export function finishEdit(save) {
   const id = ui.editing; if (!id) return;

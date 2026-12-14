@@ -1,7 +1,8 @@
-// 할 일 분류. 할 일 탭의 칩 줄, 할 일 줄의 분류 색, 분류별로 묶어 보기, 할 일을 고칠 때의 분류 칩, 분류 장(만들기, 이름, 색, 지우기).
-// 분류는 store.plan.cats에 있고, 할 일은 분류 id를 g에 적는다(store.js). 분류를 하나도 만들지 않으면 이 파일이 그리는 것은 하나도 보이지 않는다.
+// 할 일 분류. 할 일 탭의 도구 줄(매일 할 일 | 분류 칩), 할 일 줄의 분류 색, 분류별로 묶어 보기, 할 일을 고칠 때의 분류 칩, 분류 장(만들기, 이름, 색, 지우기).
+// 분류는 store.plan.cats에 있고, 할 일은 분류 id를 g에 적는다(store.js). 분류를 하나도 만들지 않았으면 도구 줄의 '＋ 분류 만들기'와 고칠 때의 '＋ 새 분류'만 보인다.
 //
-//   칩 줄       전체 · 분류들 · ＋. 분류 칩을 누르면 그 분류만 보이고(ui.cat), 그동안 적는 할 일은 그 분류로 들어간다
+//   도구 줄     매일 할 일 | 전체 · 분류들 · ＋. 분류 칩을 누르면 그 분류만 보이고(ui.cat), 그동안 적는 할 일은 그 분류로 들어간다
+//   고칠 때     분류 없음 · 분류들 · ＋ 새 분류. '＋ 새 분류'를 누르면 그 자리에 이름 칸이 열리고, Enter로 만들면 그 할 일이 바로 그 분류가 된다
 //   묶어 보기   설정 창에서 '분류별로 묶기'를 고르면(prefs.groupView) 전체를 볼 때 분류마다 제목을 달아 나눠 보인다. 제목을 누르면 접고 편다
 //   분류 장     ＋나 설정 창의 '분류 고치기'로 연다. 이름은 그 자리에서 고치고, 색 동그라미를 누르면 다음 색으로 바뀐다
 
@@ -41,9 +42,16 @@ function chipEl(g, name, color, pressed, act) {
     color ? h('span', { class: 'cat-dot', 'aria-hidden': 'true' }) : null, name);
 }
 export function renderCatRow() {
-  const on = catsOn();
-  el.catRow.hidden = !on;
-  if (!on) { el.catRow.replaceChildren(); return; }
+  const cats = FEATURES.cats, rt = FEATURES.routines;
+  el.todoTools.hidden = !cats && !rt;
+  el.rtBtn.hidden = !rt;
+  el.toolsSep.hidden = !(cats && rt);
+  el.catRow.hidden = !cats;
+  if (!cats) { el.catRow.replaceChildren(); return; }
+  if (!catsOn()) {  // 아직 분류가 없다. 만드는 길만 보인다
+    el.catRow.replaceChildren(h('button', { type: 'button', class: 'cat new', 'data-act': 'cat-open' }, icon('#i-plus'), TEXT.cats.make));
+    return;
+  }
   const f = filterCat();
   el.catRow.replaceChildren(chipEl('', TEXT.cats.all, '', f === '', 'cat-filter'),
     ...store.plan.cats.map((c) => chipEl(c.id, c.name, c.color, f === c.id, 'cat-filter')),
@@ -89,13 +97,45 @@ export function setGroupView(on) {
 /* ───────── 할 일을 고칠 때의 분류 칩 ─────────
    고치는 칸 아래에 붙는다. 칩을 눌러도 고치는 칸에서 커서가 빠지지 않게 누르는 순간의 기본 동작을 막는다(빠지면 고치기가 끝난다) */
 export function editCatsEl(it) {
-  if (!catsOn()) return null;
-  const g = catKey(it);
-  const box = h('div', { class: 'cats edit-cats', role: 'group', 'aria-label': TEXT.cats.pickLabel(it.text) },
-    chipEl('', TEXT.cats.none, '', g === '', 'item-cat'), ...store.plan.cats.map((c) => chipEl(c.id, c.name, c.color, g === c.id, 'item-cat')));
-  box.addEventListener('pointerdown', (e) => e.preventDefault());
-  box.addEventListener('mousedown', (e) => e.preventDefault());
+  if (!FEATURES.cats) return null;
+  const g = catKey(it), more = store.plan.cats.length < LIMITS.cats;
+  const box = h('div', { class: 'cats edit-cats' + (catsOn() ? '' : ' lone'), role: 'group', 'aria-label': TEXT.cats.pickLabel(it.text) },
+    ...(catsOn() ? [chipEl('', TEXT.cats.none, '', g === '', 'item-cat'), ...store.plan.cats.map((c) => chipEl(c.id, c.name, c.color, g === c.id, 'item-cat'))] : []),
+    more ? h('button', { type: 'button', class: 'cat new', 'data-act': 'item-cat-new' }, icon('#i-plus'), TEXT.cats.newChip) : null);
+  const keep = (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); };  // 칩을 눌러도 고치는 칸의 커서를 지킨다. 새 분류 이름 칸은 커서를 받아야 한다
+  box.addEventListener('pointerdown', keep);
+  box.addEventListener('mousedown', keep);
   return box;
+}
+// 고치는 줄의 분류 칩을 새로 만든다(새 분류를 만든 뒤)
+function refreshEditCats(li) {
+  const it = findItem(ui.day, li.dataset.id), box = li.querySelector('.edit-cats'); if (!it || !box) return;
+  const fresh = editCatsEl(it); if (fresh) box.replaceWith(fresh); else box.remove();
+  paintRow(li, it);
+}
+// '＋ 새 분류'를 눌렀다. 그 자리에 이름 칸을 연다. Enter면 만들어 이 할 일에 붙이고 고치는 칸으로 돌아간다. Esc면 그만둔다.
+// 이름을 적은 채 줄 밖을 누르면 만들어 붙이고 고치기를 마친다(leave). 같은 이름의 분류가 이미 있으면 그 분류를 붙인다
+export function startNewCat(li, leave) {
+  const chip = li.querySelector('.edit-cats .cat.new'); if (!chip) return;
+  if (store.plan.cats.length >= LIMITS.cats) { showToast(TEXT.cats.full(LIMITS.cats)); return; }
+  const inp = h('input', { type: 'text', class: 'cat-new-input', maxlength: String(LIMITS.catName), placeholder: TEXT.cats.newName, 'aria-label': TEXT.cats.newName, autocomplete: 'off', enterkeyhint: 'done' });
+  chip.replaceWith(inp); inp.focus();
+  let over = false;
+  const back = () => { const t = li.querySelector('.txt-edit'); if (t) t.focus(); };
+  const make = () => {
+    const v = inp.value.trim().slice(0, LIMITS.catName); if (!v) return;
+    const c = store.plan.cats.find((x) => x.name === v) || addCat(v); if (!c) return;
+    setItemCat(ui.day, li.dataset.id, c.id);
+  };
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); over = true; make(); refreshEditCats(li); back(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); over = true; refreshEditCats(li); back(); }
+  });
+  inp.addEventListener('blur', (e) => {
+    if (over) return;
+    over = true; make();
+    if (e.relatedTarget && li.contains(e.relatedTarget)) { refreshEditCats(li); back(); } else leave();
+  });
 }
 // 고치는 중인 할 일(li)의 분류를 g로 바꾼다. 줄의 색과 칩의 눌림만 그 자리에서 바꾼다(다시 그리면 고치는 칸이 사라진다)
 export function pickItemCat(li, g) {
@@ -121,7 +161,7 @@ export function closeCats(refocus) {
   ui.sheet = null;
   el.catSheet.hidden = true; setBehind(ui.reminder);
   emit(EVT.RENDER);
-  if (refocus) { const b = el.catRow.hidden ? el.input : el.catRow.querySelector('.more'); if (b) b.focus(); }
+  if (refocus) { const b = el.catRow.hidden ? el.input : el.catRow.querySelector('.more, .new'); if (b) b.focus(); }
 }
 function catItemEl(c) {
   const name = h('input', { type: 'text', class: 'cat-name', value: c.name, maxlength: String(LIMITS.catName), autocomplete: 'off', enterkeyhint: 'done', 'aria-label': TEXT.cats.nameLabel(c.name) });

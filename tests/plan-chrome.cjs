@@ -56,8 +56,31 @@ async function axe(page, sel, name) {
 
     // 분류가 없을 때
     for (const t of ['주간 보고서 정리', '상세페이지 시안 수정', '장보기']) await typeIn(page, '#todo-input', t);
-    let s = await page.evaluate(() => ({ row: !document.getElementById('cat-row').hidden, colors: [...document.querySelectorAll('#todo-list .row[data-color]')].length }));
-    check('분류가 없으면 칩 줄도 분류 색도 없다', !s.row && s.colors === 0, JSON.stringify(s));
+    let s = await page.evaluate(() => ({ tools: [...document.querySelectorAll('#todo-tools > :not([hidden]), #cat-row > *')].map((b) => b.textContent.trim() || b.className), colors: [...document.querySelectorAll('#todo-list .row[data-color]')].length, prog: [...document.getElementById('todo-prog').children].length }));
+    check("분류가 없으면 도구 줄에 '매일 할 일 | ＋ 분류 만들기'만 있고 분류 색은 없다(진행 줄에는 글과 막대만)", s.tools.join() === '매일 할 일,tools-sep,분류 만들기,분류 만들기' && s.colors === 0 && s.prog === 2, JSON.stringify(s));
+    // 고칠 때 '＋ 새 분류'로 그 자리에서 만들기(분류가 없을 때)
+    {
+      const id = await page.locator('#todo-list .row', { hasText: '장보기' }).getAttribute('data-id');
+      const row = page.locator(`#todo-list .row[data-id="${id}"]`);
+      await row.locator('.edit').click(); await page.waitForTimeout(100);
+      const chips = await row.locator('.edit-cats .cat').allTextContents();
+      await row.locator('[data-act="item-cat-new"]').click(); await page.waitForTimeout(100);
+      const mid = await page.evaluate(() => ({ focus: document.activeElement.className, editing: !!window.__jdm.ui.editing }));
+      await page.keyboard.type('임시'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+      const after = await page.evaluate((i) => { const j = window.__jdm, it = j.store.days[j.ui.today].items.find((x) => x.id === i); return { focus: document.activeElement.className, editing: j.ui.editing === i, cats: j.store.plan.cats.map((c) => c.name), g: !!it.g, color: document.querySelector(`[data-id="${i}"]`).dataset.color || '', pressed: [...document.querySelectorAll(`[data-id="${i}"] [data-act="item-cat"][aria-pressed="true"]`)].map((b) => b.textContent) }; }, id);
+      check("분류가 없어도 고칠 때 '＋ 새 분류'가 있고, 누르면 이름 칸이 열린 채 고치기가 이어진다", chips.join() === '새 분류' && mid.focus === 'cat-new-input' && mid.editing, JSON.stringify({ chips, mid }));
+      check('이름을 적고 Enter면 분류가 생기고 그 할 일에 붙으며, 고치는 칸으로 돌아온다', after.focus === 'txt-edit' && after.editing && after.cats.join() === '임시' && after.g && after.color === 'blue' && after.pressed.join() === '임시', JSON.stringify(after));
+      await row.locator('[data-act="item-cat-new"]').click(); await page.waitForTimeout(100);
+      await page.keyboard.type('잠깐'); await page.click('#todo-title'); await page.waitForTimeout(200);
+      const out = await page.evaluate((i) => { const j = window.__jdm, it = j.store.days[j.ui.today].items.find((x) => x.id === i); return { editing: j.ui.editing, cats: j.store.plan.cats.map((c) => c.name), g: j.store.plan.cats.find((c) => c.id === it.g).name }; }, id);
+      check('이름을 적은 채 줄 밖을 누르면 그 분류를 만들어 붙이고 고치기를 마친다', out.editing === null && out.cats.join() === '임시,잠깐' && out.g === '잠깐', JSON.stringify(out));
+      // 시험으로 만든 두 분류를 지우고, 할 일의 분류도 뗀다
+      await page.evaluate(async (i) => { const S = await import('./js/store.js'), j = window.__jdm; for (const c of [...j.store.plan.cats]) S.removeCat(c.id); S.setItemCat(j.ui.today, i, ''); j.fn.render(); }, id);
+      await page.waitForTimeout(100);
+    }
+    await page.click('#cat-row .new'); await page.waitForTimeout(150);
+    check("'＋ 분류 만들기'를 누르면 분류 장이 열린다", await page.evaluate(() => !document.getElementById('cat-sheet').hidden));
+    await page.click('[data-act="cat-close"]'); await page.waitForTimeout(150);
     await page.click('#set-btn'); await page.waitForTimeout(100);
     s = await page.evaluate(() => [...document.querySelectorAll('#pop h3')].map((x) => x.textContent));
     check("설정 창에 '할 일 분류'가 있다", s.includes('할 일 분류'), s.join(', '));
@@ -70,7 +93,7 @@ async function axe(page, sel, name) {
     for (const n of ['업무', '팔로우온', '개인']) await typeIn(page, '#cat-input', n);
     await typeIn(page, '#cat-input', '업무');
     s = await page.evaluate(() => ({ n: window.__jdm.store.plan.cats.length, names: window.__jdm.store.plan.cats.map((c) => c.name + ':' + c.color), items: document.querySelectorAll('#cat-list .cat-item').length }));
-    check('Enter로 분류를 만들고, 새 분류는 아직 안 쓴 색을 받는다', s.n === 3 && s.items === 3 && s.names.join() === '업무:blue,팔로우온:violet,개인:rose', JSON.stringify(s));
+    check('Enter로 분류를 만들고, 새 분류는 아직 안 쓴 색을 받는다', s.n === 3 && s.items === 3 && s.names.join() === '업무:blue,팔로우온:violet,개인:rose', JSON.stringify(s));  // 앞에서 만들고 지운 둘과 겹치지 않게 색은 빈 것부터
     check('같은 이름의 분류는 만들지 않는다', (await toast(page)) === text.cats.same, await toast(page));
     await page.screenshot({ path: `${OUT}/cats-sheet.png` });
     await axe(page, '#cat-sheet', '분류 장');
@@ -311,8 +334,8 @@ async function axe(page, sel, name) {
       localStorage.setItem(key, JSON.stringify({ days: { '2026-12-14': { items: [{ id: 'a1', text: '예전 할 일', state: 'todo', c: 1, t: 1 }, { id: 'a2', text: '아주 예전 할 일', done: true, c: 2, t: 2 }], del: {}, u: 2 } }, memo: { text: '메모', u: 1 } }));
     }, DATA);
     await page.goto(server.url); await boot(page);
-    const s = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#todo-list .row .txt')].map((t) => t.textContent), catRow: !document.getElementById('cat-row').hidden, rt: !document.getElementById('rt-btn').hidden, plan: window.__jdm.store.plan }));
-    check('예전 판의 저장 내용(분류와 매일 할 일 없음)으로 열어도 그대로 보인다', errs.length === 0 && s.rows.join() === '예전 할 일,아주 예전 할 일' && !s.catRow && s.rt && s.plan.cats.length === 0 && s.plan.routines.length === 0, JSON.stringify({ errs, s }));
+    const s = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#todo-list .row .txt')].map((t) => t.textContent), chips: [...document.querySelectorAll('#cat-row .cat')].map((b) => b.textContent), rt: !document.getElementById('rt-btn').hidden, plan: window.__jdm.store.plan }));
+    check('예전 판의 저장 내용(분류와 매일 할 일 없음)으로 열어도 그대로 보인다', errs.length === 0 && s.rows.join() === '예전 할 일,아주 예전 할 일' && s.chips.join() === '분류 만들기' && s.rt && s.plan.cats.length === 0 && s.plan.routines.length === 0, JSON.stringify({ errs, s }));
     await ctx.close();
   }
 

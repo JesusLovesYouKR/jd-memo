@@ -7,7 +7,7 @@ import { EVT, on, emit } from './hub.js';
 import { app, el, h } from './dom.js';
 import { touchOnly, isIOS, isSafari, onHomeScreen, openedFromFile, atOldHome } from './device.js';
 import { DAY_RE } from './dates.js';
-import { store, mergeIntoDay, takeNewerMemo, mergeIntoPlan } from './store.js';
+import { store, mergeIntoDay, takeNewerMemo, mergeIntoPlan, mergeIntoNotes } from './store.js';
 import { saveLocal } from './persist.js';
 import { sync } from './sync.js';
 import { prefs, savePrefs, ui, env } from './state.js';
@@ -168,7 +168,7 @@ function buildPinHelp() {
    store 전체를 JSON 파일로 내보내고, 불러올 때는 덮어쓰지 않고 지금 내용과 합친다.
    keepPop: 저장한 뒤에도 작은 창을 열어 둔다(이사 안내에서 쓴다) */
 export async function exportBackup(keepPop) {
-  const body = JSON.stringify({ app: APP.id, v: APP.backupVersion, saved: new Date().toISOString(), days: store.days, memo: store.memo, plan: store.plan }, null, 1);
+  const body = JSON.stringify({ app: APP.id, v: APP.backupVersion, saved: new Date().toISOString(), days: store.days, memo: store.memo, notes: store.notes, plan: store.plan }, null, 1);
   const name = TEXT.backup.fileName(APP.name, ui.today);
   if (touchOnly() && navigator.canShare) {  // 휴대폰: 공유 창으로 보내 '파일에 저장'을 고르게 한다. 홈 화면 앱에서는 내려받기가 잘 안 된다
     try {
@@ -196,6 +196,7 @@ function importBackup(file) {
     for (const [k, v] of Object.entries(raw.days)) if (DAY_RE.test(k) && mergeIntoDay(k, v)) changed += 1;
     if (takeNewerMemo(raw.memo)) changed += 1;
     if (raw.plan && mergeIntoPlan(raw.plan)) changed += 1;  // 판 3부터의 백업 파일에 있다
+    if (raw.notes && mergeIntoNotes(raw.notes)) changed += 1;  // 둘째 장부터의 메모. 판 3부터
     saveLocal(); closePop(); emit(EVT.RENDER);
     showToast(changed ? TEXT.backup.merged : TEXT.backup.same);
   };

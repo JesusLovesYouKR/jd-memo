@@ -7,7 +7,7 @@ import { todayKey, pad2 } from './dates.js';
 import { prefs, savePrefs, ui } from './state.js';
 import { renderTodo, finishEdit } from './todo.js';
 import { renderCal } from './calendar.js';
-import { syncMemoField } from './memo.js';
+import { renderMemo } from './memo.js';
 import { renderReminder, maybeRemind } from './reminder.js';
 import { renderCatSheet } from './cats.js';
 import { markTheme } from './settings.js';
@@ -15,8 +15,8 @@ import { applyArt } from './art.js';
 import { applyRoutines, renderRoutine } from './routine.js';
 
 // 데이터에서 화면 전체를 다시 만든다. 무엇이 바뀌었는지 따지지 않고 세 탭과 알림을 모두 그린다
-export function render() { renderTodo(); renderCal(); syncMemoField(); renderReminder(); renderRoutine(); renderCatSheet(); }
-on(EVT.RENDER, (d) => { if (d && d.only === 'memo') syncMemoField(); else render(); });
+export function render() { renderTodo(); renderCal(); renderMemo(); renderReminder(); renderRoutine(); renderCatSheet(); }
+on(EVT.RENDER, (d) => { if (d && d.only === 'memo') renderMemo(); else render(); });
 on(EVT.SYNC, (d) => { if (d && d.firstReady) { ui.remindChecked = ''; maybeRemind(); } });  // 계정의 내용을 처음 받은 뒤 지난 할 일을 다시 살핀다
 
 export function setTab(tab, focus) {
@@ -29,7 +29,7 @@ export function setTab(tab, focus) {
   }
   for (const [k, p] of Object.entries(el.panels)) p.hidden = k !== tab;
   if (tab === TAB.CAL) { ui.month = ui.day.slice(0, 7); renderCal(); }
-  if (tab === TAB.MEMO) syncMemoField();
+  if (tab === TAB.MEMO) renderMemo();
 }
 export function gotoDay(key) {
   if (ui.editing) finishEdit(true);

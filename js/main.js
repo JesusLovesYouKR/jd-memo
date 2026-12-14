@@ -16,9 +16,9 @@ import { loadLocal, getNamespace, saveIfPending } from './persist.js';
 import { sync, pushState, initSync, retryPushes } from './sync.js';
 import { prefs, ui, env } from './state.js';
 import { runToastAction } from './toast.js';
-import { renderTodo, addFromInput, toggleRow, unholdRow, deleteRow, startEdit } from './todo.js';
+import { renderTodo, addFromInput, toggleRow, unholdRow, deleteRow, startEdit, finishEdit } from './todo.js';
 import { renderCal, focusSelectedCell } from './calendar.js';
-import { onMemoInput } from './memo.js';
+import { onMemoInput, openMemo, showMemoList, newMemo, deleteMemo } from './memo.js';
 import { openReminder, openReminderNow, closeReminder, maybeRemind, remindDone, remindToday, remindHold, carryAllToToday } from './reminder.js';
 import { openPop, closePop, togglePop, refreshSettings, exportBackup, pickBackupFile, setAutoRemind } from './settings.js';
 import { pickVocKind, sendVoc, flushVoc } from './voc.js';
@@ -27,7 +27,7 @@ import { applyArt, drawIcon, showVerse } from './art.js';
 import { tapDoll, tapLamb, openStory, closeStory } from './story.js';
 import { render, setTab, gotoDay, shiftMonth, setTheme, tick } from './nav.js';
 import { onKey } from './keys.js';
-import { setFilter, toggleFold, setGroupView, pickItemCat, openCats, closeCats, addCatFromInput, nextCatColor, deleteCat, initCats } from './cats.js';
+import { setFilter, toggleFold, setGroupView, pickItemCat, startNewCat, openCats, closeCats, addCatFromInput, nextCatColor, deleteCat, initCats } from './cats.js';
 import { applyRoutines, openRoutine, closeRoutine, saveRoutine, addExample, editRoutine, cancelRoutineEdit, deleteRoutine, toggleDay, pickRoutineCat, initRoutine } from './routine.js';
 import { initReorder } from './reorder.js';
 import { renderPin, onPin, closeFloat, initDesktop, requestClaudeInstall, fitAppWindowOnce, hideWindow, closeWindow } from './pin.js';
@@ -59,6 +59,7 @@ app.addEventListener('click', (e) => {
     case 'cat-filter': setFilter(t.dataset.g); break;
     case 'grp-fold': toggleFold(t.dataset.g); break;
     case 'item-cat': if (li) pickItemCat(li, t.dataset.g); break;
+    case 'item-cat-new': if (li) startNewCat(li, () => finishEdit(true)); break;
     case 'cat-open': closePop(); openCats(); break;
     case 'cat-close': closeCats(true); break;
     case 'cat-add': addCatFromInput(); break;
@@ -90,6 +91,11 @@ app.addEventListener('click', (e) => {
       break;
     }
     case 'open-day': setTab(TAB.TODO); renderTodo(); focusInput(); break;
+    // 메모 여러 장(memo.js)
+    case 'memo-open': openMemo(t.dataset.id); break;
+    case 'memo-list': showMemoList(); break;
+    case 'memo-new': newMemo(); break;
+    case 'memo-del': deleteMemo(); break;
     // 알림 띠, 설정 창, 고정
     case 'toast-act': runToastAction(); break;
     case 'settings': togglePop(POP.SETTINGS); break;

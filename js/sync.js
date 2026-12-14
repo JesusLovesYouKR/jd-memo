@@ -1,14 +1,15 @@
 // 계정에 저장. Claude 아티팩트판에서만 돈다. 사이트판에서는 initSync가 바로 끝나고 아무 일도 하지 않는다.
-// 계정 저장소에는 하루치마다 문서 하나('d_2026-12-02'), 메모에 문서 하나('memo'), 분류와 매일 할 일에 문서 하나('plan')를 둔다.
+// 계정 저장소에는 하루치마다 문서 하나('d_2026-12-02'), 메모 첫 장에 문서 하나('memo'), 둘째 장부터는 장마다 문서 하나('m_장 id'. 지운 장은 { del: 지운 시각 }),
+// 분류와 매일 할 일에 문서 하나('plan')를 둔다.
 // 다른 기기에서 바뀐 내용을 받으면 store.js의 mergeDay로 합치고, 합친 결과가 받은 것과 다르면 되돌려 보낸다.
 
-import { SYNC_MODE, TIMING, LIMITS } from './config.js';
+import { SYNC_MODE, TIMING, LIMITS, MEMO } from './config.js';
 import { EVT, on, emit } from './hub.js';
 import { now, DAY_RE } from './dates.js';
 import { el, activeEl } from './dom.js';
-import { store, cleanDay, mergeDay, sig, hasContent, cleanPlan, mergePlan, planSig, hasPlan } from './store.js';
+import { store, cleanDay, mergeDay, sig, hasContent, cleanPlan, mergePlan, planSig, hasPlan, noteOf, takeRemoteNote, mergeNotes } from './store.js';
 import { loadLocal, dropLocal, saveLocal, saveLocalSoon, getNamespace, setNamespace } from './persist.js';
-import { ui } from './state.js';
+import { ui, prefs } from './state.js';
 import { runtimeReady, use } from './claude.js';
 
 export const sync = {
@@ -41,6 +42,10 @@ async function flushPush(key) {
     let body = null;
     if (key === 'memo') body = { v: 1, text: store.memo.text, u: store.memo.u };
     else if (key === 'plan') body = { v: 1, ...JSON.parse(JSON.stringify(store.plan)) };
+    else if (key.startsWith('m_')) {  // 메모 한 장. 지웠으면 지운 시각만 보낸다
+      const id = key.slice(2), n = noteOf(id), del = store.notes.del[id];
+      if (n) body = { v: 1, text: n.text, c: n.c, t: n.t }; else if (del) body = { v: 1, del };
+    }
     else { const d = store.days[key.slice(2)]; if (d) body = { v: 1, items: d.items.map((i) => ({ ...i })), del: { ...d.del }, u: d.u }; }
     if (body) await sync.col.doc(key).set(body);
     ok = true;
@@ -79,11 +84,24 @@ function applyRemotePlan(data) {
   if (sm !== planSig(remote)) { merged.u = Math.max(now(), merged.u + 1); store.plan = merged; queuePush('plan', TIMING.pushRemote); }
   return changed;
 }
+// 메모 둘째 장부터. 그 장을 쓰는 중이면 손을 멈춘 뒤에 받는다(첫 장과 같다)
+const noteLater = {};
+function applyRemoteNote(id, data) {
+  const wait = activeEl() === el.memo && prefs.memoId === id ? TIMING.memoQuiet - (now() - ui.memoTypedAt) : 0;
+  if (wait > 0) {
+    clearTimeout(noteLater[id]);
+    noteLater[id] = setTimeout(() => { if (applyRemoteNote(id, data)) { saveLocalSoon(); emit(EVT.RENDER, { only: 'memo' }); } }, wait + 60);
+    return false;
+  }
+  const r = takeRemoteNote(id, data);
+  if (r.pushBack) queuePush('m_' + id, TIMING.pushRemote);
+  return r.changed;
+}
 let memoLater = 0;
 function applyRemoteMemo(data) {
   const r = { text: typeof data.text === 'string' ? data.text.slice(0, LIMITS.memoText) : '', u: Number.isFinite(data.u) ? data.u : 0 };
   if (r.u > store.memo.u) {
-    const wait = activeEl() === el.memo ? TIMING.memoQuiet - (now() - ui.memoTypedAt) : 0;
+    const wait = activeEl() === el.memo && prefs.memoId === MEMO.mainId ? TIMING.memoQuiet - (now() - ui.memoTypedAt) : 0;
     if (wait > 0) {  // 여기서 메모를 치는 중이다. 손을 멈춘 뒤에 다시 본다. 치는 칸이 손 밑에서 바뀌지 않게 한다
       clearTimeout(memoLater);
       memoLater = setTimeout(() => {
@@ -104,6 +122,7 @@ function onSnap(snap) {
     seen.add(doc.id);
     if (doc.id === 'memo') changed = applyRemoteMemo(data) || changed;
     else if (doc.id === 'plan') changed = applyRemotePlan(data) || changed;
+    else if (doc.id.startsWith('m_')) changed = applyRemoteNote(doc.id.slice(2), data) || changed;
     else if (doc.id.startsWith('d_') && DAY_RE.test(doc.id.slice(2))) changed = applyRemoteDay(doc.id.slice(2), data) || changed;
   }
   if (!(snap.metadata && snap.metadata.fromCache)) {
@@ -112,6 +131,7 @@ function onSnap(snap) {
     for (const [k, d] of Object.entries(store.days)) if (!seen.has('d_' + k) && hasContent(d)) queuePush('d_' + k, TIMING.pushMissing);
     if (!seen.has('memo') && store.memo.u) queuePush('memo', TIMING.pushMissing);
     if (!seen.has('plan') && hasPlan(store.plan)) queuePush('plan', TIMING.pushMissing);
+    for (const id of [...store.notes.items.map((x) => x.id), ...Object.keys(store.notes.del)]) if (!seen.has('m_' + id)) queuePush('m_' + id, TIMING.pushMissing);
     sync.ready = true; sync.retries = 0;
     if (sync.mode === SYNC_MODE.CONNECTING || sync.mode === SYNC_MODE.WAITING) sync.mode = SYNC_MODE.SYNCED;
   }
@@ -129,9 +149,10 @@ function adoptNamespace(id) {
     for (const [k, d] of Object.entries(store.days)) mine.days[k] = mergeDay(mine.days[k], d);
     if (store.memo.u > mine.memo.u) mine.memo = store.memo;
     mine.plan = mergePlan(mine.plan, store.plan);
+    mine.notes = mergeNotes(mine.notes, store.notes);
     dropLocal('local');
   }
-  setNamespace(id); store.days = mine.days; store.memo = mine.memo; store.plan = mine.plan;
+  setNamespace(id); store.days = mine.days; store.memo = mine.memo; store.plan = mine.plan; store.notes = mine.notes;
   saveLocal(); emit(EVT.RENDER);
 }
 function listen() {

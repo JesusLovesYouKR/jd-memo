@@ -307,13 +307,19 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
           <button type="button" class="nav-btn" data-act="day-next" aria-label="다음 날"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
       </div>
+      <!-- 진행 표시와 도구 줄. 보통은 두 줄이고, 낮은 화면(높이 600px 이하)에서는 한 줄로 붙는다(css/app.css) -->
+      <div class="meta" id="todo-meta">
       <div class="prog" id="todo-prog">
         <span id="todo-count">완료 0 / 0</span>
         <span class="bar" aria-hidden="true"><span class="bar-fill" id="todo-bar"></span></span>
-        <button type="button" class="rt-btn" id="rt-btn" data-act="rt-open" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-repeat"/></svg><span class="rt-btn-label">매일 할 일</span></button>
       </div>
-      <!-- 분류 칩 줄(js/cats.js). 분류를 하나라도 만들면 보인다 -->
-      <div class="cats" id="cat-row" role="group" aria-label="분류로 보기" hidden></div>
+      <!-- 도구 줄: 매일 할 일(js/routine.js) | 분류 칩(js/cats.js). 분류가 없으면 '＋ 분류 만들기'만 있다. 넘치면 옆으로 민다 -->
+      <div class="tools" id="todo-tools">
+        <button type="button" class="rt-btn" id="rt-btn" data-act="rt-open" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-repeat"/></svg><span class="rt-btn-label">매일 할 일</span></button>
+        <span class="tools-sep" id="tools-sep" aria-hidden="true" hidden></span>
+        <div class="cat-chips" id="cat-row" role="group" aria-label="분류로 보기" hidden></div>
+      </div>
+      </div>
       <button type="button" class="carry" id="carry-btn" data-act="carry" hidden></button>
       <ul class="list" id="todo-list" aria-label="할 일 목록"></ul>
       <div class="empty" id="todo-empty" hidden>
@@ -348,6 +354,18 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
     </div>
 
     <div class="panel" id="panel-memo" role="tabpanel" aria-labelledby="tab-memo" hidden>
+      <!-- 메모 목록(js/memo.js). 쓰는 화면의 '메모 목록'을 누르면 보인다. 첫 줄이 제목이고 최근에 고친 것이 위에 온다 -->
+      <div class="memo-list-view" id="memo-list-view" hidden>
+        <div class="head"><h2 class="title" id="memo-count">메모</h2></div>
+        <ul class="memo-list" id="memo-list" aria-label="메모 목록"></ul>
+        <button type="button" class="memo-new" data-act="memo-new">＋ 새 메모</button>
+      </div>
+      <!-- 메모 한 장 쓰기 -->
+      <div class="memo-note-view" id="memo-note-view">
+      <div class="memo-head" id="memo-head">
+        <button type="button" class="memo-back" data-act="memo-list"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg>메모 목록</button>
+        <button type="button" class="nav-btn memo-del" data-act="memo-del" aria-label="이 메모 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
       <div class="memo-wrap">
         <label class="sr" for="memo-text">메모</label>
         <textarea id="memo-text" maxlength="50000" spellcheck="false"></textarea>
@@ -373,6 +391,7 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
         <svg class="memo-art art-xmas" viewBox="0 0 40 26" aria-hidden="true"><use href="#holly"/></svg>
       </div>
       <div class="memo-foot"><span id="memo-state">자동 저장</span></div>
+      </div>
     </div>
 
     <!-- ═══ 지난 할 일 알림 ═══  날짜가 지난 미완료 할 일을 종이 위에 덮어 보여 준다. 목록은 js/reminder.js가 채운다 -->
