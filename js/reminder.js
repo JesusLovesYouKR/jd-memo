@@ -12,7 +12,7 @@ import { FEATURES, ITEM_STATE, LIMITS } from './config.js';
 import { TEXT } from './text.js';
 import { EVT, emit } from './hub.js';
 import { el, h, icon, isTyping, focusInput, setBehind } from './dom.js';
-import { paintRow } from './cats.js';
+import { paintRow, catTagEl } from './cats.js';
 import { now, fmtDay } from './dates.js';
 import { overdueItems, roomIn, setState, moveItem, addItem, removeItem, restoreItem } from './store.js';
 import { prefs, savePrefs, ui } from './state.js';
@@ -53,7 +53,7 @@ export function openReminderNow(before) {
 function remindRowEl(day, it) {
   const li = h('li', { class: 'row remind-row', 'data-day': day, 'data-id': it.id },
     h('button', { type: 'button', class: 'chk', 'data-act': 'remind-done', 'aria-label': TEXT.remind.doneLabel(it.text) }, icon('#st-' + prefs.theme, 'chk-stamp')),
-    h('span', { class: 'txt', text: it.text }),
+    h('span', { class: 'txt' }, it.text, catTagEl(it, true)),
     h('button', { type: 'button', class: 'mini', 'data-act': 'remind-today', 'aria-label': TEXT.remind.todayLabel(it.text), text: TEXT.remind.today }),
     h('button', { type: 'button', class: 'mini', 'data-act': 'remind-hold', 'aria-label': TEXT.remind.holdLabel(it.text), text: TEXT.remind.hold }));
   paintRow(li, it);  // 분류 색

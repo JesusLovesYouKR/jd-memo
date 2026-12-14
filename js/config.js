@@ -5,7 +5,7 @@
 export const APP = Object.freeze({
   name: '언제나 함께',  // 앱 이름. 백업 파일 이름과 공유 제목에 쓴다. 화면의 이름은 index.html과 매니페스트에 있다(2026-12-11에 '예수님 인형 메모지'에서 바꿈)
   id: 'jesus-doll-memo',       // 백업 파일 안에 적는 앱 표시
-  version: '2026-12-14.2',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
+  version: '2026-12-14.3',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
   backupVersion: 3,            // 백업 파일 형식의 판. 2부터 할 일에 state가, 3부터 분류와 매일 할 일(plan), 할 일의 분류(g), 둘째 장부터의 메모(notes)가 들어간다
 });
 
@@ -77,9 +77,12 @@ export const INSTALL = Object.freeze({ UNAVAILABLE: 'unavailable', AVAILABLE: 'a
 export const ICON_SHAPE = Object.freeze({ MAC: 'mac', TILE: 'tile', FULL: 'full' });  // 아이콘 모양: 맥 틀, 모서리가 둥근 정사각형, 가득 찬 정사각형
 
 /* ───────── 분류와 매일 할 일 ───────── */
-// 분류 색의 이름. 실제 색은 css/tokens.css의 --cat-… 값이다. 새 분류는 아직 쓰지 않은 색을 이 차례로 받고, 분류 장에서 색 동그라미를 누르면 다음 색으로 바뀐다.
-// 저장되는 값이므로 이름을 바꾸지 않는다. 색을 더하려면 이름을 끝에 붙이고 tokens.css에 같은 이름의 색을 적는다
-export const CAT_COLORS = Object.freeze(['blue', 'violet', 'rose', 'green', 'orange', 'brown']);
+// 분류 색의 이름. 실제 색은 css/tokens.css의 --cat-… 값이다. 새 분류는 아직 쓰지 않은 색을 이 차례로 받고, 분류 장에서 색 동그라미를 누르면
+// 다른 분류가 쓰지 않는 다음 색으로 바뀐다. 그래서 분류 수(LIMITS.cats)만큼 색이 있으면 분류마다 색이 다르다.
+// 2026-12-14.3에 테마의 색(강조색, 달력의 일요일·토요일, 절기 별)과 헷갈리지 않는 색으로 바꾸고 teal, olive를 더했다. 색 값만 바꾸고 이름은 그대로 두었다.
+// 이름은 저장되는 값이라 바꾸지 않는다. 바꾸면 예전 판의 창이 모르는 이름을 첫 색으로 읽고 그대로 다시 저장해, 다른 창의 분류 색까지 바뀔 수 있다.
+// 색을 더하려면 이름을 끝에 붙이고 tokens.css와 css/app.css의 [data-color]에 같은 이름을 적는다
+export const CAT_COLORS = Object.freeze(['blue', 'orange', 'green', 'violet', 'rose', 'teal', 'brown', 'olive']);
 export const ROUTINE = Object.freeze({
   idPrefix: 'r:',        // 매일 할 일에서 온 할 일의 id 앞머리. 뒤에 '매일 할 일의 id:날짜'가 붙는다. 그래서 같은 날 두 번 들어가지 않고, 지운 것도 되살아나지 않는다. 저장되는 값이므로 바꾸지 않는다
   orderBase: -100000,    // 매일 할 일에서 온 할 일의 순서 값. 직접 적은 할 일(만든 시각)보다 작아 목록 맨 위에 온다

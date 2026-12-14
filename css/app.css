@@ -362,11 +362,13 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
    칩 줄은 진행 표시 아래에 있다. 칩을 누르면 그 분류만 보인다. 분류가 있는 할 일은 동그라미 테두리가 분류 색이다.
    색 이름은 js/config.js의 CAT_COLORS, 색은 css/tokens.css의 --cat-… 값이다 */
 [data-color="blue"] { --c: var(--cat-blue); }
+[data-color="orange"] { --c: var(--cat-orange); }
+[data-color="green"] { --c: var(--cat-green); }
 [data-color="violet"] { --c: var(--cat-violet); }
 [data-color="rose"] { --c: var(--cat-rose); }
-[data-color="green"] { --c: var(--cat-green); }
-[data-color="orange"] { --c: var(--cat-orange); }
+[data-color="teal"] { --c: var(--cat-teal); }
 [data-color="brown"] { --c: var(--cat-brown); }
+[data-color="olive"] { --c: var(--cat-olive); }
 .cats, .tools { flex: none; display: flex; align-items: center; gap: var(--cat-gap); margin: var(--cat-gap) -6px 0; padding: 1px 6px 2px; overflow-x: auto; scrollbar-width: none; }
 .cats::-webkit-scrollbar, .tools::-webkit-scrollbar { display: none; }
 /* 진행 표시와 도구 줄. 낮은 화면(눕힌 휴대폰, 자판이 올라온 휴대폰, 컴퓨터의 낮은 창과 고정한 작은 창)에서는 한 줄로 붙여
@@ -402,6 +404,13 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .cat.more { padding: 0 8px; color: var(--ink-soft); }
 .cat.more svg { width: 14px; height: 14px; }
 .row[data-color] .chk::before { border-color: var(--c); border-width: var(--cat-ring); }
+/* 분류 이름표: 할 일 글 끝에 붙는다. 전체를 한 목록으로 볼 때만 있다(js/cats.js의 catTagEl) */
+.cat-tag {
+  display: inline-block; max-width: var(--cat-tag-max); margin-left: 6px; padding: 0 7px; border-radius: 8px; vertical-align: -.12em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.55; font-family: var(--font-display); font-size: var(--text-small);
+  background: color-mix(in srgb, var(--c) 14%, var(--paper)); color: color-mix(in srgb, var(--c) var(--cat-tag-ink), var(--ink));
+}
+.row.done .cat-tag { opacity: .75; }
 .row[data-color].done .chk::before { background: var(--c); border-color: var(--c); }
 /* 할 일을 고치는 동안 입력 칸 아래에 분류 칩이 나온다 */
 .row .edit-cats { grid-column: 2 / -1; margin: -2px 0 0; padding: 0 0 8px; }

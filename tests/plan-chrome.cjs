@@ -93,7 +93,7 @@ async function axe(page, sel, name) {
     for (const n of ['업무', '팔로우온', '개인']) await typeIn(page, '#cat-input', n);
     await typeIn(page, '#cat-input', '업무');
     s = await page.evaluate(() => ({ n: window.__jdm.store.plan.cats.length, names: window.__jdm.store.plan.cats.map((c) => c.name + ':' + c.color), items: document.querySelectorAll('#cat-list .cat-item').length }));
-    check('Enter로 분류를 만들고, 새 분류는 아직 안 쓴 색을 받는다', s.n === 3 && s.items === 3 && s.names.join() === '업무:blue,팔로우온:violet,개인:rose', JSON.stringify(s));  // 앞에서 만들고 지운 둘과 겹치지 않게 색은 빈 것부터
+    check('Enter로 분류를 만들고, 새 분류는 아직 안 쓴 색을 받는다', s.n === 3 && s.items === 3 && s.names.join() === '업무:blue,팔로우온:orange,개인:green', JSON.stringify(s));  // 앞에서 만들고 지운 둘과 겹치지 않게 색은 빈 것부터
     check('같은 이름의 분류는 만들지 않는다', (await toast(page)) === text.cats.same, await toast(page));
     await page.screenshot({ path: `${OUT}/cats-sheet.png` });
     await axe(page, '#cat-sheet', '분류 장');
@@ -120,12 +120,17 @@ async function axe(page, sel, name) {
     let items = await today(page), cats = (await page.evaluate(() => window.__jdm.store.plan.cats.map((c) => c.id)));
     check('고른 분류가 할 일에 저장된다(g)', items.find((i) => i.text === '주간 보고서 정리').g === cats[0] && items.find((i) => i.text === '상세페이지 시안 수정').g === cats[1] && !('g' in items.find((i) => i.text === '장보기')), JSON.stringify(items.map((i) => [i.text, i.g || ''])));
     let r = await rows(page);
-    check('분류가 있는 할 일만 동그라미가 분류 색이다', r.map((x) => x.color).join() === 'blue,violet,', JSON.stringify(r));
+    check('분류가 있는 할 일만 동그라미가 분류 색이다', r.map((x) => x.color).join() === 'blue,orange,', JSON.stringify(r));
+    s = await page.evaluate(() => [...document.querySelectorAll('#todo-list .row')].map((r) => { const t = r.querySelector('.cat-tag'); return t ? t.textContent : ''; }));
+    check("전체를 볼 때 분류가 있는 할 일 글 끝에 분류 이름표가 붙는다(화면 읽기에는 '분류 업무')", s.join() === ', 분류 업무,, 분류 팔로우온,', JSON.stringify(s));
+    s = await page.evaluate(() => { const t = document.querySelector('#todo-list .cat-tag'), c = getComputedStyle(t); return { bg: c.backgroundColor, color: c.color, ring: getComputedStyle(t.closest('.row').querySelector('.chk'), '::before').borderTopColor }; });
+    check('이름표는 동그라미와 같은 분류 색 계열이다(옅은 바탕, 진한 글자)', s.bg !== s.color && /rgb/.test(s.bg), JSON.stringify(s));
 
     // 칩으로 거르기
     await page.click('#cat-row [data-g="' + cats[0] + '"]'); await page.waitForTimeout(150);
     s = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#todo-list .row')].length, count: document.getElementById('todo-count').textContent, ph: document.getElementById('todo-input').placeholder, cat: window.__jdm.ui.cat }));
     check('업무 칩을 누르면 업무만 보이고 진행 표시와 안내가 따라간다', s.rows === 1 && s.count === '업무 완료 0 / 1' && s.ph === '업무 할 일을 적어 보세요', JSON.stringify(s));
+    check('칩으로 거르는 동안에는 이름표를 붙이지 않는다', (await page.evaluate(() => document.querySelectorAll('#todo-list .cat-tag').length)) === 0);
     await typeIn(page, '#todo-input', '사업계획서 초안');
     items = await today(page);
     check('거르는 동안 적은 할 일은 그 분류로 들어간다', items.find((i) => i.text === '사업계획서 초안').g === cats[0] && (await rows(page)).length === 2);
@@ -143,7 +148,12 @@ async function axe(page, sel, name) {
     await page.fill('#cat-list .cat-item:nth-child(1) .cat-name', '회사'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
     await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(100);
     s = await page.evaluate(() => window.__jdm.store.plan.cats[0]);
-    check('이름을 그 자리에서 고치고, 색 동그라미를 누르면 다음 색이 된다', s.name === '회사' && s.color === 'violet', JSON.stringify(s));
+    await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(80);
+    await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(80);
+    const cycled = await page.evaluate(() => window.__jdm.store.plan.cats.map((c) => c.color));
+    await page.evaluate(async () => { const S = await import('./js/store.js'); S.setCat(window.__jdm.store.plan.cats[0].id, { color: 'violet' }); });
+    check('색 동그라미를 거듭 눌러도 다른 분류가 쓰는 색으로는 바뀌지 않는다', new Set(cycled).size === 3, JSON.stringify(cycled));
+    check('이름을 그 자리에서 고치고, 색 동그라미를 누르면 다른 분류가 쓰지 않는 다음 색이 된다', s.name === '회사' && s.color === 'violet', JSON.stringify(s));
     await page.fill('#cat-list .cat-item:nth-child(2) .cat-name', '회사'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
     check('다른 분류와 같은 이름으로는 바꾸지 않는다', (await page.evaluate(() => window.__jdm.store.plan.cats[1].name)) === '팔로우온');
     await page.click('#cat-list .cat-item:nth-child(3) [data-act="cat-del"]'); await page.waitForTimeout(150);
@@ -160,6 +170,7 @@ async function axe(page, sel, name) {
     // 분류별로 묶기
     await page.click('#set-btn'); await page.click('#pop [data-act="group-view"][data-on="1"]'); await page.click('#set-btn'); await page.waitForTimeout(150);
     s = await page.evaluate(() => [...document.querySelectorAll('#todo-list > li')].map((li) => (li.classList.contains('grp') ? '#' + li.querySelector('.grp-btn span:not(.cat-dot):not(.grp-n)').textContent : li.querySelector('.txt').firstChild.textContent)));
+    check('묶어 볼 때는 이름표를 붙이지 않는다(제목에 이름이 있다)', (await page.evaluate(() => document.querySelectorAll('#todo-list .cat-tag').length)) === 0);
     check('분류별로 묶으면 분류 장의 차례대로 제목이 붙고 분류 없음은 끝에 온다', s.join() === '#회사,사업계획서 초안,주간 보고서 정리,#분류 없음,상세페이지 시안 수정,장보기', s.join());
     await page.click(`.grp-btn[data-g="${cats[0]}"]`); await page.waitForTimeout(150);
     s = await page.evaluate(() => ({ rows: document.querySelectorAll('#todo-list .row').length, exp: document.querySelector('.grp-btn').getAttribute('aria-expanded'), focus: document.activeElement.className }));
@@ -174,7 +185,7 @@ async function axe(page, sel, name) {
     await page.evaluate((g) => { const j = window.__jdm, f = j.fn, k = f.addDays(j.ui.today, -1); f.addItem(k, '어제 못 한 회사 일', null, g); j.prefs.remindedOn = ''; j.ui.remindChecked = ''; f.maybeRemind(); }, cats[0]);
     await page.waitForTimeout(200);
     s = await page.evaluate(() => [...document.querySelectorAll('#remind-list .remind-row')].map((r) => r.dataset.color || ''));
-    check('지난 할 일 알림의 줄도 분류 색을 띤다', s.join() === 'violet', JSON.stringify(s));
+    check('지난 할 일 알림의 줄도 분류 색과 이름표를 띤다', s.join() === 'violet' && (await page.evaluate(() => (document.querySelector('#remind-list .cat-tag') || {}).textContent)) === ', 분류 회사', JSON.stringify(s));
     await page.click('#remind [data-act="remind-today"]'); await page.waitForTimeout(200);
     items = await today(page);
     check("'오늘로' 옮겨도 분류가 따라간다", items.some((i) => i.text === '어제 못 한 회사 일' && i.g === cats[0]), JSON.stringify(items.map((i) => [i.text, i.g || ''])));
@@ -320,6 +331,24 @@ async function axe(page, sel, name) {
       return { same: f.mergeDay(day(fresh), day({ ...fresh })).items.length, done1: f.mergeDay(day(fresh), day(done)).items[0].state, done2: f.mergeDay(day(done), day(fresh)).items[0].state };
     });
     check('두 기기가 같은 날 같은 매일 할 일을 넣어도 하나로 합쳐지고, 마친 것이 이긴다', s.same === 1 && s.done1 === 'done' && s.done2 === 'done', JSON.stringify(s));
+    await ctx.close();
+  }
+
+  /* ── 2-1. 2026-12-14.1~.2에서 만든 분류 ── */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => problems.push('스크립트 오류(예전 색): ' + e.message));
+    await page.addInitScript((key) => {
+      if (localStorage.getItem(key)) return;
+      const cats = ['blue', 'violet', 'rose', 'green', 'orange', 'brown'].map((color, i) => ({ id: 'c' + i, name: '분류' + i, color, c: i, t: 1 }));
+      localStorage.setItem(key, JSON.stringify({ cats, routines: [], del: {}, u: 1 }));
+    }, PLAN);
+    await page.goto(server.url); await boot(page);
+    let s = await page.evaluate(() => window.__jdm.store.plan.cats.map((c) => c.color).join());
+    check('예전 판(2026-12-14.1~.2)에서 만든 분류는 색 이름이 그대로다', s === 'blue,violet,rose,green,orange,brown', s);
+    s = await page.evaluate(() => [...document.querySelectorAll('#cat-row .cat-dot')].map((d) => getComputedStyle(d).backgroundColor).join(' '));
+    check('같은 이름에 새 색이 칠해진다(blue는 하늘색 #1E94CC, rose는 분홍 #D9488C)', s.startsWith('rgb(30, 148, 204) rgb(138, 92, 214) rgb(217, 72, 140)'), s);
     await ctx.close();
   }
 

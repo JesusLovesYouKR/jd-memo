@@ -41,6 +41,7 @@ export const TEXT = Object.freeze({
     make: '분류 만들기',      // 분류가 하나도 없을 때 도구 줄에 보이는 칩
     newChip: '새 분류',       // 할 일을 고칠 때 그 자리에서 분류를 만드는 칩
     newName: '새 분류 이름',
+    tagLabel: ', 분류 ',       // 할 일 글 끝의 분류 이름표 앞에 화면 읽기 프로그램만 읽는 말
     rowLabel: '분류로 보기',
     pickLabel: (text) => `${text}의 분류`,
     colorLabel: (name) => `${name} 색 바꾸기`,

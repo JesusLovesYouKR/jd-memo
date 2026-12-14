@@ -33,6 +33,13 @@ export function paintRow(li, it) {
   const c = FEATURES.cats && it.g ? catOf(it.g) : null;
   if (c) li.dataset.color = c.color; else delete li.dataset.color;
 }
+// 할 일 글 끝에 붙는 분류 이름표. 전체를 한 목록으로 볼 때만 붙인다(칩으로 거르거나 묶어 볼 때는 이름이 이미 보인다).
+// 색은 줄의 --c를 따른다. 화면 읽기 프로그램에는 '분류 업무'처럼 읽힌다
+export function catTagEl(it, always) {
+  const c = FEATURES.cats && it.g ? catOf(it.g) : null;
+  if (!c || (!always && (filterCat() || grouping()))) return null;
+  return h('span', { class: 'cat-tag' }, h('span', { class: 'sr', text: TEXT.cats.tagLabel }), c.name);
+}
 const foldKey = (g) => g || '-';
 export const folded = (g) => prefs.fold.includes(foldKey(g));
 
@@ -197,9 +204,12 @@ export function addCatFromInput() {
   el.catInput.focus();
   showToast(TEXT.cats.added(c.name));
 }
+// 분류 장의 색 동그라미. 다른 분류가 쓰지 않는 다음 색으로 바꾼다(모두 쓰고 있으면 그냥 다음 색)
 export function nextCatColor(li) {
   const c = catOf(li.dataset.id); if (!c) return;
-  const color = CAT_COLORS[(CAT_COLORS.indexOf(c.color) + 1) % CAT_COLORS.length];
+  const used = new Set(store.plan.cats.filter((x) => x.id !== c.id).map((x) => x.color)), at = CAT_COLORS.indexOf(c.color);
+  const order = CAT_COLORS.map((_, k) => CAT_COLORS[(at + 1 + k) % CAT_COLORS.length]);
+  const color = order.find((x) => !used.has(x) && x !== c.color) || order[0];
   setCat(c.id, { color }); li.dataset.color = color;
 }
 export function deleteCat(li) {

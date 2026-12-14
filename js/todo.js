@@ -8,7 +8,7 @@ import { EVT, emit } from './hub.js';
 import { app, el, h, icon, focusInput, markToday } from './dom.js';
 import { fmtDay } from './dates.js';
 import { itemsOf, listOrder, findItem, countState, roomIn, overdueItems, addItem, setState, setText, removeItem, restoreItem, isRoutineItem, catOf } from './store.js';
-import { shown, grouping, filterCat, catKey, paintRow, groupedRows, renderCatRow, editCatsEl, unfold } from './cats.js';
+import { shown, grouping, filterCat, catKey, paintRow, catTagEl, groupedRows, renderCatRow, editCatsEl, unfold } from './cats.js';
 import { askToKeep } from './persist.js';
 import { prefs, ui, env } from './state.js';
 import { reducedMotion } from './device.js';
@@ -22,7 +22,7 @@ function rowEl(it) {
   li.append(
     h('button', { type: 'button', class: 'chk', 'data-act': 'toggle', role: 'checkbox', 'aria-checked': String(done), 'aria-label': TEXT.todo.checkLabel(it.text) },
       icon('#st-' + prefs.theme, 'chk-stamp')),
-    h('span', { class: 'txt', 'data-act': 'toggle' }, it.text, ...(isRoutineItem(it) ? [icon('#i-repeat', 'rt-mark'), h('span', { class: 'sr', text: ` (${TEXT.todo.routineMark})` })] : [])));
+    h('span', { class: 'txt', 'data-act': 'toggle' }, it.text, ...(isRoutineItem(it) ? [icon('#i-repeat', 'rt-mark'), h('span', { class: 'sr', text: ` (${TEXT.todo.routineMark})` })] : []), catTagEl(it)));
   if (hold) li.append(h('button', { type: 'button', class: 'hold-chip', 'data-act': 'unhold', 'aria-label': TEXT.todo.unholdLabel(it.text), text: TEXT.todo.hold }));
   li.append(
     h('button', { type: 'button', class: 'ico edit', 'data-act': 'edit', 'aria-label': TEXT.todo.editLabel(it.text) }, icon('#i-edit')),
