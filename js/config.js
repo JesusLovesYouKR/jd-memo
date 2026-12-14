@@ -5,8 +5,8 @@
 export const APP = Object.freeze({
   name: '언제나 함께',  // 앱 이름. 백업 파일 이름과 공유 제목에 쓴다. 화면의 이름은 index.html과 매니페스트에 있다(2026-12-11에 '예수님 인형 메모지'에서 바꿈)
   id: 'jesus-doll-memo',       // 백업 파일 안에 적는 앱 표시
-  version: '2026-12-11.2',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
-  backupVersion: 2,            // 백업 파일 형식의 판. 2부터 할 일에 state가 들어간다
+  version: '2026-12-14.1',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
+  backupVersion: 3,            // 백업 파일 형식의 판. 2부터 할 일에 state가, 3부터 분류와 매일 할 일(plan)과 할 일의 분류(g)가 들어간다
 });
 
 /* ───────── 기능 켜고 끄기 ───────── */
@@ -25,6 +25,8 @@ export const FEATURES = Object.freeze({
   voc: true,         // 설정 창에 '의견 보내기'를 둔다. 아래 VOC의 form이 비어 있으면 켜 두어도 보이지 않는다
   diag: true,        // 설정 창 맨 아래의 판 번호를 빠르게 다섯 번 누르면 진단 정보 창이 열린다
   cross: true,       // 위쪽 그림에 작은 십자가를 둔다. 누르면 대속을 말하는 말씀 한 줄이 뜬다(말씀은 js/text.js의 TEXT.cross)
+  cats: true,        // 할 일 분류. 분류를 만들면 할 일 탭에 분류 칩 줄이 보이고, 할 일의 동그라미가 분류 색을 띤다(js/cats.js). 끄면 칩 줄과 색, 설정 창의 '할 일 분류'가 사라진다. 저장된 분류는 그대로 남는다
+  routines: true,    // 매일 할 일. 적어 둔 할 일이 날이 바뀐 뒤 처음 열 때 오늘 목록에 자동으로 들어간다(js/routine.js). 끄면 버튼과 자동으로 넣기가 멈춘다. 적어 둔 것은 그대로 남는다
 });
 
 /* ───────── 테마 ───────── */
@@ -73,6 +75,17 @@ export const SYNC_MODE = Object.freeze({  // 계정 저장(Claude 아티팩트�
 export const INSTALL = Object.freeze({ UNAVAILABLE: 'unavailable', AVAILABLE: 'available', INSTALLED: 'installed' });  // Claude 데스크톱 앱이 알려 주는 설치 상태
 export const ICON_SHAPE = Object.freeze({ MAC: 'mac', TILE: 'tile', FULL: 'full' });  // 아이콘 모양: 맥 틀, 모서리가 둥근 정사각형, 가득 찬 정사각형
 
+/* ───────── 분류와 매일 할 일 ───────── */
+// 분류 색의 이름. 실제 색은 css/tokens.css의 --cat-… 값이다. 새 분류는 아직 쓰지 않은 색을 이 차례로 받고, 분류 장에서 색 동그라미를 누르면 다음 색으로 바뀐다.
+// 저장되는 값이므로 이름을 바꾸지 않는다. 색을 더하려면 이름을 끝에 붙이고 tokens.css에 같은 이름의 색을 적는다
+export const CAT_COLORS = Object.freeze(['blue', 'violet', 'rose', 'green', 'orange', 'brown']);
+export const ROUTINE = Object.freeze({
+  idPrefix: 'r:',        // 매일 할 일에서 온 할 일의 id 앞머리. 뒤에 '매일 할 일의 id:날짜'가 붙는다. 그래서 같은 날 두 번 들어가지 않고, 지운 것도 되살아나지 않는다. 저장되는 값이므로 바꾸지 않는다
+  orderBase: -100000,    // 매일 할 일에서 온 할 일의 순서 값. 직접 적은 할 일(만든 시각)보다 작아 목록 맨 위에 온다
+  allDays: Object.freeze([0, 1, 2, 3, 4, 5, 6]),  // 요일 번호(0 일요일 … 6 토요일). 처음 적을 때는 모든 요일이 골라져 있다
+  weekdays: Object.freeze([1, 2, 3, 4, 5]),        // '평일'로 부르는 요일
+});
+
 /* ───────── 제한 ───────── */
 export const LIMITS = Object.freeze({
   itemText: 200,        // 할 일 한 줄에 입력할 수 있는 글자 수
@@ -82,6 +95,10 @@ export const LIMITS = Object.freeze({
   itemsPerDayStored: 1000,  // 저장된 것을 읽을 때 받아 주는 하루치 할 일의 수. 되돌리기나 기기 사이 합치기로 위의 수를 조금 넘은 날도 잃지 않게 넉넉히 둔다
   deletesPerDay: 600,   // 하루치에 남겨 두는 지운 기록의 수
   idLength: 40,         // 항목 id의 길이
+  cats: 8,              // 만들 수 있는 분류의 수
+  catName: 12,          // 분류 이름의 글자 수
+  routines: 30,         // 적어 둘 수 있는 매일 할 일의 수
+  planDeletes: 200,     // 분류와 매일 할 일을 지운 기록을 남겨 두는 수
   overdueDays: 30,      // 지난 할 일을 며칠 전 것까지 살피는지
   vocText: 1000,        // 의견 한 건의 글자 수
   vocContact: 100,      // 의견에 적는 연락처의 글자 수
@@ -154,6 +171,7 @@ export const KEYS = Object.freeze({
   placed: 'jdm:placed',     // 설치한 Claude 앱: 창을 처음 자리에 놓았다는 표시
   reloaded: 'jdm:reloaded', // (sessionStorage) 새 판으로 스스로 새로 고친 시각
   voc: 'jdm:voc:v1',        // 인터넷이 없어 아직 보내지 못한 의견
+  plan: 'jdm:plan:v1:',     // 분류와 매일 할 일. 뒤에 저장 이름이 붙는다. 할 일(data)과 따로 두어, 예전 판의 창이 할 일을 저장할 때 함께 지워지지 않게 한다(2026-12-14부터)
 });
 
 /* ───────── 설치한 앱의 첫 창(사이트판, 크롬·엣지) ─────────

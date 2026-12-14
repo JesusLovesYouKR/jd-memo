@@ -11,6 +11,8 @@ import { focusSelectedCell } from './calendar.js';
 import { closeReminder } from './reminder.js';
 import { closeStory } from './story.js';
 import { closePop } from './settings.js';
+import { closeRoutine } from './routine.js';
+import { closeCats } from './cats.js';
 import { setTab, gotoDay } from './nav.js';
 import { moveByKey, cancelDrag } from './reorder.js';
 
@@ -24,6 +26,9 @@ export function onKey(e) {
     else if (ui.pop) { closePop(true); e.preventDefault(); }
     else if (toastOpen()) hideToast();
     else if (ui.story) { closeStory(true); e.preventDefault(); }
+    else if (tag === 'INPUT' && ui.sheet) t.blur();  // 장 안의 칸에서 쓰던 중이면 먼저 칸에서 나온다
+    else if (ui.sheet === 'routine') { closeRoutine(true); e.preventDefault(); }
+    else if (ui.sheet === 'cats') { closeCats(true); e.preventDefault(); }
     else if (ui.reminder) { closeReminder(true); e.preventDefault(); }
     else if (tag === 'INPUT' || tag === 'TEXTAREA') t.blur();
     return;
@@ -38,7 +43,7 @@ export function onKey(e) {
     const i = TAB_ORDER.indexOf(ui.tab) + (e.key === 'ArrowRight' ? 1 : TAB_ORDER.length - 1);
     setTab(TAB_ORDER[i % TAB_ORDER.length], true); e.preventDefault(); return;
   }
-  if (ui.pop || ui.reminder || !FEATURES.shortcuts) return;
+  if (ui.pop || ui.reminder || ui.sheet || !FEATURES.shortcuts) return;
   if (e.code === 'Digit1') { setTab(TAB.TODO); return; }
   if (e.code === 'Digit2') { setTab(TAB.CAL); return; }
   if (e.code === 'Digit3') { setTab(TAB.MEMO); return; }

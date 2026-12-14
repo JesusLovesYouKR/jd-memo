@@ -9,11 +9,13 @@ import { renderTodo, finishEdit } from './todo.js';
 import { renderCal } from './calendar.js';
 import { syncMemoField } from './memo.js';
 import { renderReminder, maybeRemind } from './reminder.js';
+import { renderCatSheet } from './cats.js';
 import { markTheme } from './settings.js';
 import { applyArt } from './art.js';
+import { applyRoutines, renderRoutine } from './routine.js';
 
 // 데이터에서 화면 전체를 다시 만든다. 무엇이 바뀌었는지 따지지 않고 세 탭과 알림을 모두 그린다
-export function render() { renderTodo(); renderCal(); syncMemoField(); renderReminder(); }
+export function render() { renderTodo(); renderCal(); syncMemoField(); renderReminder(); renderRoutine(); renderCatSheet(); }
 on(EVT.RENDER, (d) => { if (d && d.only === 'memo') syncMemoField(); else render(); });
 on(EVT.SYNC, (d) => { if (d && d.firstReady) { ui.remindChecked = ''; maybeRemind(); } });  // 계정의 내용을 처음 받은 뒤 지난 할 일을 다시 살핀다
 
@@ -51,6 +53,7 @@ export function tick() {
   if (t !== ui.today) {
     const was = ui.today; ui.today = t;
     if (ui.day === was && !ui.editing) { ui.day = t; ui.month = t.slice(0, 7); }
+    applyRoutines();  // 새 날의 매일 할 일
     render();
   }
   maybeRemind();

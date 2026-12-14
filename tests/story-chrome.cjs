@@ -64,7 +64,8 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
     check(`첫마디는 '${MOTTO}'`, (await toast(page)) === MOTTO, await toast(page));
     const seen = new Set();
     for (let i = 0; i < dollRefs.length; i++) { await tapDoll(page); await page.waitForTimeout(GAP + 200); seen.add(await toast(page)); }
-    const ok = [...seen].every((t) => /에서\)$/.test(t) && dollRefs.some((r) => t.includes(`(${r}에서)`)));
+    // 끝에는 '(마태복음 28:20)'처럼 장절만 붙는다('에서'는 2026-12-14에 뺐다)
+    const ok = [...seen].every((t) => !/에서\)$/.test(t) && dollRefs.some((r) => t.endsWith(`(${r})`)));
     check(`다시 누를 때마다 다른 한마디가 나온다(${dollRefs.length}가지)`, seen.size === dollRefs.length && ok, [...seen].map((t) => t.slice(-18)).join(' | '));
     await tapDoll(page); await page.waitForTimeout(GAP + 200);
     check('한 바퀴 돌면 다시 첫마디', (await toast(page)) === MOTTO, await toast(page));
@@ -122,12 +123,12 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
     /* ── 4. 어린 양과 십자가 ── */
     const lamb = new Set();
     for (let i = 0; i < lambRefs.length; i++) { await page.click('.lamb-custom', { force: true }); await page.waitForTimeout(150); lamb.add(await toast(page)); }
-    check(`어린 양을 누르면 선한 목자의 한마디가 나온다(${lambRefs.length}가지)`, lamb.size === lambRefs.length && [...lamb].every((t) => lambRefs.some((r) => t.endsWith(`(${r}에서)`))), [...lamb].map((t) => t.slice(-16)).join(' | '));
+    check(`어린 양을 누르면 선한 목자의 한마디가 나온다(${lambRefs.length}가지)`, lamb.size === lambRefs.length && [...lamb].every((t) => lambRefs.some((r) => t.endsWith(`(${r})`))), [...lamb].map((t) => t.slice(-16)).join(' | '));
     const cross = new Set(); const pt = await crossPoint(page);
     for (let i = 0; i < crossRefs.length; i++) { await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(150); cross.add(await toast(page)); }
-    const quoted = [...cross].filter((t) => /\([^()]*\d\)$/.test(t)).length, own = [...cross].filter((t) => /에서\)$/.test(t)).length;
-    check(`십자가의 말씀이 ${crossRefs.length}가지 나온다(모두 풀어 쓴 말, 본문 그대로 옮긴 것은 없다)`, cross.size === crossRefs.length && quoted === 0 && own === crossRefs.length, `${cross.size} ${quoted} ${own}`);
-    const john = [...cross].find((t) => t.endsWith('(요한복음 3:16에서)')) || '';
+    const plain = [...cross].filter((t) => crossRefs.some((r) => t.endsWith(`(${r})`))).length, withEso = [...cross].filter((t) => /에서\)$/.test(t)).length;
+    check(`십자가의 말씀이 ${crossRefs.length}가지 나오고, 끝에 장절만 붙는다('에서' 없이)`, cross.size === crossRefs.length && plain === crossRefs.length && withEso === 0, `${cross.size} ${plain} ${withEso}`);
+    const john = [...cross].find((t) => t.endsWith('(요한복음 3:16)')) || '';
     check("요한복음 3:16의 한마디는 듣는 사람에게 건넨다('당신을 이토록 사랑하셔서')", john.includes('당신을 이토록 사랑하셔서'), john);
     const verbatim = await page.evaluate(async () => { const { TEXT: T } = await import('./js/text.js'); return [...T.cross.verses, ...T.doll.lines, ...Object.values(T.doll.feast), ...T.lamb.lines].filter((v) => !v.own).map((v) => v.ref); });
     check('글귀 파일의 한마디는 모두 풀어 쓴 말로 표시되어 있다', verbatim.length === 0, verbatim.join(', '));
@@ -195,7 +196,7 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
       await tapDoll(page); await page.waitForTimeout(GAP + 250);
       const a = await toast(page);
       await tapDoll(page); await page.waitForTimeout(GAP + 250);
-      check(`${name}(${day})에는 그날의 한마디가 먼저, 그다음에 첫마디가 나온다`, a.startsWith(lead) && /에서\)$/.test(a) && (await toast(page)) === MOTTO, `${a} / ${await toast(page)}`);
+      check(`${name}(${day})에는 그날의 한마디가 먼저, 그다음에 첫마디가 나온다`, a.startsWith(lead) && /\([^()]+ \d+:\d+\)$/.test(a) && !/에서\)$/.test(a) && (await toast(page)) === MOTTO, `${a} / ${await toast(page)}`);
       await page.screenshot({ path: path.join(OUT, `한마디-${name}.png`) });
       await ctx.close();
     }

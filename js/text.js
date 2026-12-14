@@ -26,6 +26,59 @@ export const TEXT = Object.freeze({
     deleteLabel: (text) => `${text} 지우기`,
     unholdLabel: (text) => `${text} 보류 풀기`,
     editField: '할 일 고치기',
+    countIn: (name, done, total, hold) => `${name} 완료 ${done} / ${total}` + (hold ? ` (보류 ${hold})` : ''),  // 분류 칩으로 거른 동안
+    emptyIn: (name) => `${name}에 적은 할 일이 없어요`,
+    placeholder: '할 일을 적어 보세요',
+    placeholderIn: (name) => `${name} 할 일을 적어 보세요`,  // 분류 칩으로 거른 동안. 여기서 적으면 그 분류로 들어간다
+    routineMark: '매일 할 일',  // 매일 할 일에서 온 할 일의 ↻ 표시를 화면 읽기 프로그램이 읽는 말
+  },
+
+  // 할 일 분류(js/cats.js). 칩 줄, 분류 장, 고칠 때의 분류 칩, 묶어 보기
+  cats: {
+    all: '전체',
+    none: '분류 없음',
+    manage: '분류 고치기',
+    rowLabel: '분류로 보기',
+    pickLabel: (text) => `${text}의 분류`,
+    colorLabel: (name) => `${name} 색 바꾸기`,
+    nameLabel: (name) => `${name} 이름`,
+    deleteLabel: (name) => `${name} 분류 지우기`,
+    count: (n) => `${n}개`,
+    added: (name) => `'${name}' 분류를 만들었어요`,
+    deleted: (name) => `'${name}' 분류를 지웠어요. 할 일은 그대로 있어요`,
+    full: (n) => `분류는 ${n}개까지 만들 수 있어요`,
+    same: '같은 이름의 분류가 있어요',
+    empty: '아직 만든 분류가 없어요',
+    groupCount: (done, total) => `${done}/${total}`,
+    fold: (name) => `${name} 접기`,
+    unfold: (name) => `${name} 펴기`,
+  },
+
+  // 매일 할 일(js/routine.js)
+  routine: {
+    open: '매일 할 일',
+    example: '묵상',          // 처음 열었을 때 예로 보여 주는 매일 할 일. 진하게 보인다
+    exampleTitle: '이렇게 시작해 보세요',
+    exampleAdd: '넣기',
+    exampleAddLabel: (text) => `매일 할 일로 넣기: ${text}`,
+    add: '추가',
+    save: '고치기',
+    editing: (text) => `'${text}' 고치는 중`,
+    cancel: '그만두기',
+    everyDay: '매일',
+    weekdays: '평일',
+    weekend: '주말',
+    days: (names) => names.join('·'),
+    editLabel: (text) => `${text} 고치기`,
+    deleteLabel: (text) => `${text} 지우기`,
+    dayLabel: (name) => `${name}요일`,
+    added: '매일 할 일로 적었어요. 오늘 할 일에도 넣었어요',
+    addedLater: '매일 할 일로 적었어요. 고른 요일에 들어가요',  // 오늘은 고른 요일이 아니라 넣지 않았을 때
+    saved: '고쳤어요',
+    deleted: '매일 할 일을 지웠어요. 오늘 들어간 것은 그대로 있어요',
+    full: (n) => `매일 할 일은 ${n}개까지 적을 수 있어요`,
+    empty: '매일 할 일을 적어 주세요',
+    noneYet: '적어 둔 매일 할 일이 없어요',
   },
 
   cal: {
@@ -68,6 +121,12 @@ export const TEXT = Object.freeze({
     remindOn: '켜 두기',
     remindOff: '꺼 두기',
     remindOpen: '지난 할 일 보기',
+    cats: '할 일 분류',
+    catsHint: '분류를 만들면 할 일 탭 위에 칩이 생기고, 칩을 누르면 그 분류만 보여요.',
+    catsView: '보는 방법',
+    catsFlat: '한 목록으로',
+    catsGroup: '분류별로 묶기',
+    catsOpen: '분류 고치기',
     story: '예수님 인형 이야기',
     storyHint: '일상의 모든 순간, 예수님과 함께. 인형을 톡톡톡 세 번 눌러도 열려요.',
     storyOpen: '이야기 보기',
@@ -170,9 +229,9 @@ export const TEXT = Object.freeze({
   },
 
   // 위쪽 그림을 누르면 뜨는 한마디. 날마다 다른 줄에서 시작하고 누를 때마다 다음 줄로 넘어간다.
-  // 여기의 한마디는 모두 성경 말씀을 쉬운 말로 풀어 쓴 것이다(own: true). '(요한복음 3:16에서)'처럼 '에서'가 붙는다.
-  // 번역본의 본문을 그대로 넣으려면 text를 고치고 own을 지운다. 그러면 '(이사야 53:5)'처럼 장절만 붙는다.
-  // 번역본은 저작물이니 넣기 전에 그 번역본의 이용 조건을 확인하고, index.html의 이야기 카드에 있는 출처 글(.story-note)도 함께 고친다
+  // 여기의 한마디는 모두 성경 말씀을 쉬운 말로 풀어 쓴 것이다(own: true). 끝에는 '(요한복음 3:16)'처럼 장절만 붙는다(2026-12-14부터. 전에는 '에서'를 붙였다).
+  // 풀어 썼다는 것은 index.html의 이야기 카드에 있는 출처 글(.story-note)이 알린다.
+  // 번역본의 본문을 그대로 넣으려면 text를 고치고 own을 지운다. 번역본은 저작물이니 넣기 전에 그 번역본의 이용 조건을 확인하고, 출처 글도 함께 고친다
   cross: {  // 언덕 위의 십자가: 대속과 사랑
     verses: [
       { text: '우리의 허물 때문에 그분께서 대신 찔리셨어요. 그 상처로 우리가 나았어요.', ref: '이사야 53:5', own: true },
@@ -182,7 +241,7 @@ export const TEXT = Object.freeze({
       { text: '사랑은 여기에 있어요. 하나님께서 먼저 우리를 사랑하셨어요.', ref: '요한일서 4:10', own: true },
       { text: '나를 사랑하셔서, 나를 위해 자기 몸을 내어 주신 분이에요.', ref: '갈라디아서 2:20', own: true },
     ],
-    line: (text, ref, own) => (own ? `${text} (${ref}에서)` : `${text} (${ref})`),
+    line: (text, ref) => `${text} (${ref})`,  // 풀어 쓴 한마디와 본문 그대로인 한마디가 같은 모양이다
   },
   doll: {  // 인형: 함께하심, 담대함, 평안
     motto: '언제나 함께, 임마누엘',  // 인형이 건네는 첫마디이자 이 메모지의 부제

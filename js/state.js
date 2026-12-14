@@ -14,9 +14,13 @@ export const prefs = Object.assign({
   pin: false,       // 설치한 Claude 앱에서 고정을 켜 두었는지
   remindedOn: '',   // 지난 할 일 알림을 마지막으로 띄운 날(날짜 키). 하루에 한 번만 스스로 띄우려고 적는다
   autoRemind: true, // 지난 할 일 알림을 다음 날 처음 열 때 스스로 띄울지. 설정 창의 '지난 할 일'에서 켜고 끈다
+  groupView: false, // 할 일을 분류별로 묶어 볼지. 설정 창의 '할 일 분류'에서 고른다(2026-12-14부터)
+  fold: [],         // 묶어 보기에서 접어 둔 분류의 id. 분류 없음은 '-'
 }, LS.json(KEYS.ui) || {});
 if (!isTheme(prefs.theme)) prefs.theme = isTheme(FIRST_THEME) ? FIRST_THEME : seasonTheme();
 prefs.autoRemind = prefs.autoRemind !== false;  // 2026-12-02.5까지의 설정에는 이 항목이 없다. 없으면 켜 둔 것으로 본다
+prefs.groupView = prefs.groupView === true;
+prefs.fold = Array.isArray(prefs.fold) ? prefs.fold.filter((x) => typeof x === 'string').slice(0, 50) : [];
 export const savePrefs = () => LS.set(KEYS.ui, JSON.stringify(prefs));
 
 // ui: 지금 화면의 상태. 저장하지 않는다
@@ -35,6 +39,9 @@ export const ui = {
   story: false,                    // 인형 이야기 카드가 열려 있는지(story.js)
   remindChecked: '',               // 알림을 띄울지 확인을 마친 날(날짜 키)
   touched: false,                  // 연 뒤에 사용자가 한 번이라도 누르거나 쳤는지
+  cat: '',                         // 할 일 탭에서 칩으로 거르는 분류 id. ''이면 전체. 저장하지 않아 다시 열면 전체로 보인다
+  sheet: null,                     // 종이를 덮고 열려 있는 장: 'routine'(매일 할 일) 또는 'cats'(분류). 없으면 null
+  rtEdit: null,                    // 매일 할 일 장에서 고치는 중인 매일 할 일의 id
 };
 
 // env: 어디에서 열렸는지. 시작할 때 pin.js와 main.js가 채운다

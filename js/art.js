@@ -42,7 +42,7 @@ export function showVerse() {
   const day = Math.floor(parseKey(todayKey()).getTime() / 864e5);
   const v = list[(day + verseTurn) % list.length];
   verseTurn += 1;
-  showToast(TEXT.cross.line(v.text, v.ref, v.own), null, TIMING.verse);
+  showToast(TEXT.cross.line(v.text, v.ref), null, TIMING.verse);
 }
 
 /* ───────── 아이콘 그리기 ─────────

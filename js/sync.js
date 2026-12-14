@@ -1,12 +1,12 @@
 // 계정에 저장. Claude 아티팩트판에서만 돈다. 사이트판에서는 initSync가 바로 끝나고 아무 일도 하지 않는다.
-// 계정 저장소에는 하루치마다 문서 하나('d_2026-12-02'), 메모에 문서 하나('memo')를 둔다.
+// 계정 저장소에는 하루치마다 문서 하나('d_2026-12-02'), 메모에 문서 하나('memo'), 분류와 매일 할 일에 문서 하나('plan')를 둔다.
 // 다른 기기에서 바뀐 내용을 받으면 store.js의 mergeDay로 합치고, 합친 결과가 받은 것과 다르면 되돌려 보낸다.
 
 import { SYNC_MODE, TIMING, LIMITS } from './config.js';
 import { EVT, on, emit } from './hub.js';
 import { now, DAY_RE } from './dates.js';
 import { el, activeEl } from './dom.js';
-import { store, cleanDay, mergeDay, sig, hasContent } from './store.js';
+import { store, cleanDay, mergeDay, sig, hasContent, cleanPlan, mergePlan, planSig, hasPlan } from './store.js';
 import { loadLocal, dropLocal, saveLocal, saveLocalSoon, getNamespace, setNamespace } from './persist.js';
 import { ui } from './state.js';
 import { runtimeReady, use } from './claude.js';
@@ -40,6 +40,7 @@ async function flushPush(key) {
   try {
     let body = null;
     if (key === 'memo') body = { v: 1, text: store.memo.text, u: store.memo.u };
+    else if (key === 'plan') body = { v: 1, ...JSON.parse(JSON.stringify(store.plan)) };
     else { const d = store.days[key.slice(2)]; if (d) body = { v: 1, items: d.items.map((i) => ({ ...i })), del: { ...d.del }, u: d.u }; }
     if (body) await sync.col.doc(key).set(body);
     ok = true;
@@ -71,6 +72,13 @@ function applyRemoteDay(k, data) {
   if (sm !== sig(remote)) { merged.u = Math.max(now(), merged.u + 1); store.days[k] = merged; queuePush('d_' + k, TIMING.pushRemote); }
   return changed;
 }
+function applyRemotePlan(data) {
+  const remote = cleanPlan(data), merged = mergePlan(store.plan, remote), sm = planSig(merged);
+  let changed = false;
+  if (sm !== planSig(store.plan)) { store.plan = merged; changed = true; }
+  if (sm !== planSig(remote)) { merged.u = Math.max(now(), merged.u + 1); store.plan = merged; queuePush('plan', TIMING.pushRemote); }
+  return changed;
+}
 let memoLater = 0;
 function applyRemoteMemo(data) {
   const r = { text: typeof data.text === 'string' ? data.text.slice(0, LIMITS.memoText) : '', u: Number.isFinite(data.u) ? data.u : 0 };
@@ -95,6 +103,7 @@ function onSnap(snap) {
     if (!data) continue;
     seen.add(doc.id);
     if (doc.id === 'memo') changed = applyRemoteMemo(data) || changed;
+    else if (doc.id === 'plan') changed = applyRemotePlan(data) || changed;
     else if (doc.id.startsWith('d_') && DAY_RE.test(doc.id.slice(2))) changed = applyRemoteDay(doc.id.slice(2), data) || changed;
   }
   if (!(snap.metadata && snap.metadata.fromCache)) {
@@ -102,6 +111,7 @@ function onSnap(snap) {
     // 계정에 아직 없는 날과 메모를 보낸다
     for (const [k, d] of Object.entries(store.days)) if (!seen.has('d_' + k) && hasContent(d)) queuePush('d_' + k, TIMING.pushMissing);
     if (!seen.has('memo') && store.memo.u) queuePush('memo', TIMING.pushMissing);
+    if (!seen.has('plan') && hasPlan(store.plan)) queuePush('plan', TIMING.pushMissing);
     sync.ready = true; sync.retries = 0;
     if (sync.mode === SYNC_MODE.CONNECTING || sync.mode === SYNC_MODE.WAITING) sync.mode = SYNC_MODE.SYNCED;
   }
@@ -118,9 +128,10 @@ function adoptNamespace(id) {
   if (cur === 'local') {
     for (const [k, d] of Object.entries(store.days)) mine.days[k] = mergeDay(mine.days[k], d);
     if (store.memo.u > mine.memo.u) mine.memo = store.memo;
+    mine.plan = mergePlan(mine.plan, store.plan);
     dropLocal('local');
   }
-  setNamespace(id); store.days = mine.days; store.memo = mine.memo;
+  setNamespace(id); store.days = mine.days; store.memo = mine.memo; store.plan = mine.plan;
   saveLocal(); emit(EVT.RENDER);
 }
 function listen() {

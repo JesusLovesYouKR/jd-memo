@@ -10,17 +10,19 @@
 import { FEATURES, DRAG } from './config.js';
 import { el } from './dom.js';
 import { itemsOf, listOrder, groupOf, findItem, placeItem } from './store.js';
+import { shown, sectionOf } from './cats.js';
 import { ui } from './state.js';
 import { renderTodo, settleList } from './todo.js';
 
 let dragPress = null;  // 누르고 있는 것. { id, li, pid, x0, y0, y, mouse, timer, active, ids, rows, from, to, … }
 
 const rowById = (id) => el.list.querySelector(`[data-id="${CSS.escape(id)}"]`);
-// id와 같은 묶음에 든 항목 id들(목록에 보이는 순서)
+// id와 같은 묶음에 든 항목 id들(목록에 보이는 순서). 분류 칩으로 거르는 동안에는 보이는 것만, 분류별로 묶어 보는 동안에는 같은 분류 안에서만 센다.
+// 접혀 있어 줄이 없는 것은 넣지 않는다
 function groupIds(id) {
   const it = findItem(ui.day, id); if (!it) return [];
-  const g = groupOf(it);
-  return listOrder(itemsOf(ui.day)).filter((x) => groupOf(x) === g).map((x) => x.id);
+  const g = groupOf(it), sec = sectionOf(it);
+  return listOrder(itemsOf(ui.day)).filter((x) => groupOf(x) === g && shown(x) && sectionOf(x) === sec && rowById(x.id)).map((x) => x.id);
 }
 // 묶음 안에서 to번째 자리(옮기는 항목을 뺀 순서로 센다)에 둔다
 function placeAt(id, ids, to) {

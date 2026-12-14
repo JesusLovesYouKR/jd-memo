@@ -27,6 +27,8 @@ import { applyArt, drawIcon, showVerse } from './art.js';
 import { tapDoll, tapLamb, openStory, closeStory } from './story.js';
 import { render, setTab, gotoDay, shiftMonth, setTheme, tick } from './nav.js';
 import { onKey } from './keys.js';
+import { setFilter, toggleFold, setGroupView, pickItemCat, openCats, closeCats, addCatFromInput, nextCatColor, deleteCat, initCats } from './cats.js';
+import { applyRoutines, openRoutine, closeRoutine, saveRoutine, addExample, editRoutine, cancelRoutineEdit, deleteRoutine, toggleDay, pickRoutineCat, initRoutine } from './routine.js';
 import { initReorder } from './reorder.js';
 import { renderPin, onPin, closeFloat, initDesktop, requestClaudeInstall, fitAppWindowOnce, hideWindow, closeWindow } from './pin.js';
 import { watchForUpdate } from './update.js';
@@ -53,6 +55,26 @@ app.addEventListener('click', (e) => {
     case 'edit': if (li) startEdit(li); break;
     case 'del': if (li) deleteRow(li); break;
     case 'carry': if (FEATURES.reminder) openReminder(); else carryAllToToday(); break;
+    // 할 일 분류(cats.js)
+    case 'cat-filter': setFilter(t.dataset.g); break;
+    case 'grp-fold': toggleFold(t.dataset.g); break;
+    case 'item-cat': if (li) pickItemCat(li, t.dataset.g); break;
+    case 'cat-open': closePop(); openCats(); break;
+    case 'cat-close': closeCats(true); break;
+    case 'cat-add': addCatFromInput(); break;
+    case 'cat-color': nextCatColor(t.closest('.cat-item')); break;
+    case 'cat-del': deleteCat(t.closest('.cat-item')); break;
+    case 'group-view': setGroupView(t.dataset.on === '1'); break;
+    // 매일 할 일(routine.js)
+    case 'rt-open': openRoutine(); break;
+    case 'rt-close': closeRoutine(true); break;
+    case 'rt-save': saveRoutine(); break;
+    case 'rt-example': addExample(); break;
+    case 'rt-edit': editRoutine(t.closest('.rt-row')); break;
+    case 'rt-cancel': cancelRoutineEdit(); break;
+    case 'rt-del': deleteRoutine(t.closest('.rt-row')); break;
+    case 'rt-day': toggleDay(t.dataset.d); break;
+    case 'rt-cat': pickRoutineCat(t.dataset.g); break;
     // 지난 할 일 알림
     case 'remind-done': if (li) remindDone(li); break;
     case 'remind-today': if (li) remindToday(li); break;
@@ -114,6 +136,7 @@ el.input.addEventListener('keydown', (e) => {
 });
 el.memo.addEventListener('input', onMemoInput);
 initReorder(el.list);  // 할 일을 꾹 눌러 끌어 순서 바꾸기
+initCats(); initRoutine();  // 분류 장과 매일 할 일 장의 적는 칸에서 Enter
 document.addEventListener('keydown', (e) => { ui.touched = true; onKey(e); });
 $('pip-back').addEventListener('click', closeFloat);
 
@@ -161,6 +184,7 @@ if (softKeyboard()) {  // 화면 자판을 쓰는 휴대폰과 태블릿
 }
 el.input.maxLength = LIMITS.itemText; el.memo.maxLength = LIMITS.memoText;  // 글자 수 제한은 js/config.js의 값을 따른다
 Object.assign(store, loadLocal(getNamespace()));
+applyRoutines();  // 날이 바뀐 뒤 처음 열었으면 오늘의 매일 할 일을 넣는다
 
 // 설치한 Claude 앱이 창을 다시 만든 직후라면 보던 날, 탭, 쓰던 글로 돌아간다
 const resume = LS.json(KEYS.resume); LS.del(KEYS.resume);
@@ -190,5 +214,5 @@ maybeRemind();
 // 점검용: 파일로 열었거나 localhost일 때만 안쪽을 내보인다
 if (openedFromFile() || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   window.__jdm = { store, ui, prefs, env, sync, pushState, fn: { drawIcon, easter, churchDays, feastOf, krDays, mergeDay, cleanDay, sig, keyOf, addDays, fmtDay, overdueItems, render, gotoDay, setTheme, setTab, tick, maybeRemind, addItem, removeItem, restoreItem, setState, placeItem, listOrder,
-    diagLine, flushVoc, pastUndone: () => overdueItems(ui.today), setDone: (key, id, done) => setState(key, id, done ? ITEM_STATE.DONE : ITEM_STATE.TODO) } };
+    diagLine, flushVoc, pastUndone: () => overdueItems(ui.today), setDone: (key, id, done) => setState(key, id, done ? ITEM_STATE.DONE : ITEM_STATE.TODO), applyRoutines } };
 }

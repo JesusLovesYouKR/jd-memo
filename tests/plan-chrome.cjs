@@ -1,0 +1,362 @@
+// 할 일 분류와 매일 할 일 점검(크롬 엔진). 2026-12-14에 더한 두 기능을 본다.
+//   분류: 분류가 없을 때는 아무것도 보이지 않는지. 분류 장에서 만들고(같은 이름은 받지 않음) 이름과 색을 고치고 지우고 되돌리는지.
+//         칩 줄이 생기고, 할 일을 고칠 때 분류를 고르면 동그라미가 분류 색을 띠는지(고치는 칸에서 커서가 빠지지 않는지).
+//         칩으로 거르면 그 분류만 보이고 진행 표시와 입력 칸의 안내가 따라가며, 그때 적은 것은 그 분류로 들어가는지.
+//         지운 분류의 할 일은 색만 빠지고 할 일은 그대로인지. 설정 창의 '분류별로 묶기'와 접기, 다시 열어도 남는지. 지난 할 일 알림의 색.
+//   매일 할 일: 처음 열면 '묵상'이 진하게 예로 보이고 '넣기' 한 번에 오늘 목록 맨 위에 ↻와 함께 들어가는지.
+//         고른 요일에만 들어가는지, 같은 날 다시 열어도 하나뿐인지, 그날 지운 것은 다시 들어가지 않는지.
+//         켜 둔 채 자정이 지나면 새 날에 들어가는지, 지난 날의 매일 할 일은 지난 할 일 알림에 나오지 않는지.
+//         고치면 오늘 것이 따라 고쳐지는지(마친 것은 두는지), 지우고 되돌리기, 분류를 고른 매일 할 일.
+//   저장: 분류와 매일 할 일은 할 일과 다른 키에 저장되는지. 예전 판의 창이 분류(g)를 빼고 다시 저장해도 분류가 남는지.
+//         창 둘 사이에서 합쳐지는지. 같은 매일 할 일이 두 번 들어가도 하나로 합쳐지고 마친 것이 이기는지.
+//         백업 파일에 들어가는지, 예전 백업(판 2)도 불러지는지, 예전 판의 저장 내용으로 열어도 깨지지 않는지.
+//   계정 저장(Claude 아티팩트판): 'plan' 문서로 보내고, 다른 기기의 것을 받아 합치는지(계정 저장소는 흉내 낸다).
+//   AXE를 주면 두 장의 접근성도 본다. 장 화면은 결과 폴더에 찍어 둔다.
+//
+// 쓰는 법: node tests/plan-chrome.cjs [결과 폴더]
+const { chromium } = require('playwright');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { serve } = require('./serve.cjs');
+
+const OUT = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'jdm-plan'));
+fs.mkdirSync(OUT, { recursive: true });
+const DATA = 'jdm:data:v1:local', PLAN = 'jdm:plan:v1:local', UI = 'jdm:ui:v1';
+const DAY_CHECK = 20000;  // js/config.js의 TIMING.dayCheck
+
+const problems = [];
+const check = (name, ok, detail = '') => { if (!ok) problems.push(name + ' ' + detail); console.log(`${ok ? '통과' : '어긋남'}  ${name}${detail ? '  ' + detail : ''}`); };
+const boot = async (page) => { await page.waitForFunction(() => !document.getElementById('desk').hasAttribute('data-boot')); await page.waitForTimeout(250); };
+const ls = (page, k) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || 'null'), k);
+const today = (page) => page.evaluate(() => { const j = window.__jdm; return (j.store.days[j.ui.today] || { items: [] }).items.map((i) => ({ ...i })); });
+const rows = (page) => page.evaluate(() => [...document.querySelectorAll('#todo-list .row')].map((r) => ({ id: r.dataset.id, text: r.querySelector('.txt') ? r.querySelector('.txt').firstChild.textContent : '', color: r.dataset.color || '', mark: !!r.querySelector('.rt-mark') })));
+const toast = (page) => page.evaluate(() => { const t = document.getElementById('toast'); return t && !t.hidden ? document.getElementById('toast-text').textContent : ''; });
+const typeIn = async (page, sel, text) => { await page.fill(sel, text); await page.press(sel, 'Enter'); await page.waitForTimeout(120); };
+async function axe(page, sel, name) {
+  if (!process.env.AXE) return;
+  await page.addScriptTag({ path: process.env.AXE });
+  const v = await page.evaluate(async (s) => (await window.axe.run(document.querySelector(s), { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => x.id), sel);
+  check(`${name}: 접근성 위반 없음`, v.length === 0, v.join(', '));
+}
+
+(async () => {
+  const server = await serve(8160);
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true });
+  const T = async (page) => page.evaluate(async () => { const { TEXT } = await import('./js/text.js'); return JSON.parse(JSON.stringify(TEXT, (k, v) => (typeof v === 'function' ? String(v) : v))); });
+
+  /* ── 1. 분류 ── */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul', acceptDownloads: true });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => problems.push('스크립트 오류(분류): ' + e.message));
+    await page.clock.install({ time: new Date('2026-12-14T09:00:00+09:00') });  // 월요일
+    await page.goto(server.url); await boot(page);
+    const text = await T(page);
+
+    // 분류가 없을 때
+    for (const t of ['주간 보고서 정리', '상세페이지 시안 수정', '장보기']) await typeIn(page, '#todo-input', t);
+    let s = await page.evaluate(() => ({ row: !document.getElementById('cat-row').hidden, colors: [...document.querySelectorAll('#todo-list .row[data-color]')].length }));
+    check('분류가 없으면 칩 줄도 분류 색도 없다', !s.row && s.colors === 0, JSON.stringify(s));
+    await page.click('#set-btn'); await page.waitForTimeout(100);
+    s = await page.evaluate(() => [...document.querySelectorAll('#pop h3')].map((x) => x.textContent));
+    check("설정 창에 '할 일 분류'가 있다", s.includes('할 일 분류'), s.join(', '));
+
+    // 분류 장에서 만들기
+    await page.click('#pop [data-act="cat-open"]'); await page.waitForTimeout(150);
+    s = await page.evaluate(() => ({ open: !document.getElementById('cat-sheet').hidden, pop: !document.getElementById('pop').hidden, focus: document.activeElement.id, inert: document.getElementById('panel-todo').inert }));
+    check('설정 창의 버튼으로 분류 장이 열리고 설정 창은 닫힌다', s.open && !s.pop && s.focus === 'cat-sheet' && s.inert, JSON.stringify(s));
+    await page.screenshot({ path: `${OUT}/cats-empty.png` });
+    for (const n of ['업무', '팔로우온', '개인']) await typeIn(page, '#cat-input', n);
+    await typeIn(page, '#cat-input', '업무');
+    s = await page.evaluate(() => ({ n: window.__jdm.store.plan.cats.length, names: window.__jdm.store.plan.cats.map((c) => c.name + ':' + c.color), items: document.querySelectorAll('#cat-list .cat-item').length }));
+    check('Enter로 분류를 만들고, 새 분류는 아직 안 쓴 색을 받는다', s.n === 3 && s.items === 3 && s.names.join() === '업무:blue,팔로우온:violet,개인:rose', JSON.stringify(s));
+    check('같은 이름의 분류는 만들지 않는다', (await toast(page)) === text.cats.same, await toast(page));
+    await page.screenshot({ path: `${OUT}/cats-sheet.png` });
+    await axe(page, '#cat-sheet', '분류 장');
+    // Esc는 위에서부터 하나씩 닫는다: 알림 띠 → 쓰던 칸에서 나오기 → 장
+    for (let i = 0; i < 4 && await page.evaluate(() => !document.getElementById('cat-sheet').hidden); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); }
+    s = await page.evaluate(() => ({ open: !document.getElementById('cat-sheet').hidden, focus: document.activeElement.className, chips: [...document.querySelectorAll('#cat-row .cat')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')) }));
+    check('Esc로 닫으면 칩 줄이 생기고 ＋ 칩으로 돌아온다(전체가 눌린 채)', !s.open && /more/.test(s.focus) && s.chips.join() === '전체*,업무,팔로우온,개인,', JSON.stringify(s));
+    const stored = await page.evaluate(([d, p]) => ({ data: localStorage.getItem(d), plan: JSON.parse(localStorage.getItem(p) || 'null') }), [DATA, PLAN]);
+    check('분류는 할 일과 다른 키(jdm:plan:v1:)에 저장된다', stored.plan && stored.plan.cats.length === 3 && !/"plan"|"cats"/.test(stored.data), stored.data.slice(0, 80));
+
+    // 할 일을 고칠 때 분류 고르기
+    const pick = async (txt, cat) => {
+      const id = await page.locator('#todo-list .row', { hasText: txt }).getAttribute('data-id');
+      const row = page.locator(`#todo-list .row[data-id="${id}"]`);
+      await row.locator('.edit').click(); await page.waitForTimeout(100);
+      await row.locator('[data-act="item-cat"]', { hasText: cat }).click(); await page.waitForTimeout(100);
+      const mid = await page.evaluate((i) => { const r = document.querySelector(`[data-id="${i}"]`); return { color: r.dataset.color || '', editing: document.activeElement.classList.contains('txt-edit'), pressed: [...r.querySelectorAll('[data-act="item-cat"]')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent) }; }, id);
+      await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+      return { id, ...mid };
+    };
+    const w = await pick('주간 보고서 정리', '업무');
+    check('고치는 동안 분류 칩을 누르면 그 자리에서 색이 들고, 고치는 칸에서 커서가 빠지지 않는다', w.color === 'blue' && w.editing && w.pressed.join() === '업무', JSON.stringify(w));
+    await pick('상세페이지 시안 수정', '팔로우온');
+    let items = await today(page), cats = (await page.evaluate(() => window.__jdm.store.plan.cats.map((c) => c.id)));
+    check('고른 분류가 할 일에 저장된다(g)', items.find((i) => i.text === '주간 보고서 정리').g === cats[0] && items.find((i) => i.text === '상세페이지 시안 수정').g === cats[1] && !('g' in items.find((i) => i.text === '장보기')), JSON.stringify(items.map((i) => [i.text, i.g || ''])));
+    let r = await rows(page);
+    check('분류가 있는 할 일만 동그라미가 분류 색이다', r.map((x) => x.color).join() === 'blue,violet,', JSON.stringify(r));
+
+    // 칩으로 거르기
+    await page.click('#cat-row [data-g="' + cats[0] + '"]'); await page.waitForTimeout(150);
+    s = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#todo-list .row')].length, count: document.getElementById('todo-count').textContent, ph: document.getElementById('todo-input').placeholder, cat: window.__jdm.ui.cat }));
+    check('업무 칩을 누르면 업무만 보이고 진행 표시와 안내가 따라간다', s.rows === 1 && s.count === '업무 완료 0 / 1' && s.ph === '업무 할 일을 적어 보세요', JSON.stringify(s));
+    await typeIn(page, '#todo-input', '사업계획서 초안');
+    items = await today(page);
+    check('거르는 동안 적은 할 일은 그 분류로 들어간다', items.find((i) => i.text === '사업계획서 초안').g === cats[0] && (await rows(page)).length === 2);
+    await page.locator('#todo-list .row').first().locator('.chk').focus();
+    await page.keyboard.press('Alt+ArrowDown'); await page.waitForTimeout(150);
+    r = await rows(page);
+    check('거르는 동안 Alt+↓로 보이는 것끼리 순서를 바꾼다', r.map((x) => x.text).join() === '사업계획서 초안,주간 보고서 정리', JSON.stringify(r.map((x) => x.text)));
+    await page.click('#cat-row [data-g="' + cats[0] + '"]'); await page.waitForTimeout(150);
+    s = await page.evaluate(() => ({ cat: window.__jdm.ui.cat, rows: document.querySelectorAll('#todo-list .row').length }));
+    check('같은 칩을 다시 누르면 전체로 돌아간다', s.cat === '' && s.rows === 4, JSON.stringify(s));
+    await page.screenshot({ path: `${OUT}/cats-list.png` });
+
+    // 분류 장에서 이름, 색, 지우기
+    await page.click('#cat-row .more'); await page.waitForTimeout(150);
+    await page.fill('#cat-list .cat-item:nth-child(1) .cat-name', '회사'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(100);
+    s = await page.evaluate(() => window.__jdm.store.plan.cats[0]);
+    check('이름을 그 자리에서 고치고, 색 동그라미를 누르면 다음 색이 된다', s.name === '회사' && s.color === 'violet', JSON.stringify(s));
+    await page.fill('#cat-list .cat-item:nth-child(2) .cat-name', '회사'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    check('다른 분류와 같은 이름으로는 바꾸지 않는다', (await page.evaluate(() => window.__jdm.store.plan.cats[1].name)) === '팔로우온');
+    await page.click('#cat-list .cat-item:nth-child(3) [data-act="cat-del"]'); await page.waitForTimeout(150);
+    s = await page.evaluate(() => ({ n: window.__jdm.store.plan.cats.length, toast: document.getElementById('toast-text').textContent }));
+    check('지우면 알림 띠에 되돌리기가 뜬다', s.n === 2 && /지웠어요/.test(s.toast), JSON.stringify(s));
+    await page.click('#toast-act'); await page.waitForTimeout(150);
+    check('되돌리면 분류가 돌아온다', (await page.evaluate(() => window.__jdm.store.plan.cats.map((c) => c.name).join())) === '회사,팔로우온,개인');
+    await page.click('#cat-list .cat-item:nth-child(2) [data-act="cat-del"]'); await page.waitForTimeout(150);
+    await page.click('[data-act="cat-close"]'); await page.waitForTimeout(150);
+    items = await today(page); r = await rows(page);
+    const pr = items.find((i) => i.text === '상세페이지 시안 수정');
+    check('지운 분류의 할 일은 색만 빠지고 할 일과 적어 둔 분류 id는 그대로다', pr && pr.g === cats[1] && r.find((x) => x.text === '상세페이지 시안 수정').color === '' && r.find((x) => x.text === '주간 보고서 정리').color === 'violet', JSON.stringify(r));
+
+    // 분류별로 묶기
+    await page.click('#set-btn'); await page.click('#pop [data-act="group-view"][data-on="1"]'); await page.click('#set-btn'); await page.waitForTimeout(150);
+    s = await page.evaluate(() => [...document.querySelectorAll('#todo-list > li')].map((li) => (li.classList.contains('grp') ? '#' + li.querySelector('.grp-btn span:not(.cat-dot):not(.grp-n)').textContent : li.querySelector('.txt').firstChild.textContent)));
+    check('분류별로 묶으면 분류 장의 차례대로 제목이 붙고 분류 없음은 끝에 온다', s.join() === '#회사,사업계획서 초안,주간 보고서 정리,#분류 없음,상세페이지 시안 수정,장보기', s.join());
+    await page.click(`.grp-btn[data-g="${cats[0]}"]`); await page.waitForTimeout(150);
+    s = await page.evaluate(() => ({ rows: document.querySelectorAll('#todo-list .row').length, exp: document.querySelector('.grp-btn').getAttribute('aria-expanded'), focus: document.activeElement.className }));
+    check('제목을 누르면 접히고 제목에 포커스가 남는다', s.rows === 2 && s.exp === 'false' && s.focus === 'grp-btn', JSON.stringify(s));
+    await page.screenshot({ path: `${OUT}/cats-group.png` });
+    await page.reload(); await boot(page);
+    s = await page.evaluate(() => ({ grp: document.querySelectorAll('#todo-list .grp').length, rows: document.querySelectorAll('#todo-list .row').length, cat: window.__jdm.ui.cat }));
+    check('다시 열어도 묶어 보기와 접은 것이 남고, 칩은 전체로 돌아온다', s.grp === 2 && s.rows === 2 && s.cat === '', JSON.stringify(s));
+    await page.click(`.grp-btn[data-g="${cats[0]}"]`); await page.waitForTimeout(100);
+
+    // 지난 할 일 알림의 색
+    await page.evaluate((g) => { const j = window.__jdm, f = j.fn, k = f.addDays(j.ui.today, -1); f.addItem(k, '어제 못 한 회사 일', null, g); j.prefs.remindedOn = ''; j.ui.remindChecked = ''; f.maybeRemind(); }, cats[0]);
+    await page.waitForTimeout(200);
+    s = await page.evaluate(() => [...document.querySelectorAll('#remind-list .remind-row')].map((r) => r.dataset.color || ''));
+    check('지난 할 일 알림의 줄도 분류 색을 띤다', s.join() === 'violet', JSON.stringify(s));
+    await page.click('#remind [data-act="remind-today"]'); await page.waitForTimeout(200);
+    items = await today(page);
+    check("'오늘로' 옮겨도 분류가 따라간다", items.some((i) => i.text === '어제 못 한 회사 일' && i.g === cats[0]), JSON.stringify(items.map((i) => [i.text, i.g || ''])));
+
+    // 백업 파일
+    const [dl] = await Promise.all([page.waitForEvent('download'), (async () => { await page.click('#set-btn'); await page.click('#pop [data-act="backup-save"]'); })()]);
+    const backup = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+    check('백업 파일(판 3)에 분류와 할 일의 분류가 들어간다', backup.v === 3 && backup.plan && backup.plan.cats.length === 2 && Object.values(backup.days).some((d) => d.items.some((i) => i.g === cats[0])), JSON.stringify({ v: backup.v, cats: backup.plan && backup.plan.cats.length }));
+    const old = { app: 'jesus-doll-memo', v: 2, days: { '2026-12-01': { items: [{ id: 'old1', text: '예전 백업의 할 일', state: 'done', c: 1, t: 1 }], del: {}, u: 1 } }, memo: { text: '', u: 0 } };
+    const oldFile = path.join(OUT, 'old-backup.json'); fs.writeFileSync(oldFile, JSON.stringify(old));
+    await page.click('#set-btn'); await page.waitForTimeout(100);
+    await page.setInputFiles('#backup-file', oldFile); await page.waitForTimeout(300);
+    s = await page.evaluate(() => ({ old: !!window.__jdm.store.days['2026-12-01'], cats: window.__jdm.store.plan.cats.length }));
+    check('예전 백업(판 2, 분류 없음)도 불러지고 분류는 그대로다', s.old && s.cats === 2, JSON.stringify(s));
+
+    // 예전 판의 창이 분류를 빼고 다시 저장했을 때(고친 시각은 그대로)
+    await page.evaluate((key) => {
+      const raw = JSON.parse(localStorage.getItem(key));
+      for (const d of Object.values(raw.days)) d.items = d.items.map(({ id, text, state, c, t }) => ({ id, text, state, c, t }));
+      localStorage.setItem(key, JSON.stringify(raw));
+      window.dispatchEvent(new StorageEvent('storage', { key }));
+    }, DATA);
+    await page.waitForTimeout(200);
+    items = await today(page);
+    check('예전 판이 분류(g)를 빼고 저장해도 이 창의 분류가 남는다(고친 시각이 같으면 분류가 적힌 쪽)', items.find((i) => i.text === '주간 보고서 정리').g === cats[0], JSON.stringify(items.map((i) => [i.text, i.g || ''])));
+    s = await page.evaluate(() => {
+      const f = window.__jdm.fn, a = { items: [{ id: 'x', text: 't', state: 'todo', c: 1, t: 5, g: 'G' }], del: {}, u: 1 }, b = { items: [{ id: 'x', text: 't', state: 'todo', c: 1, t: 5 }], del: {}, u: 1 };
+      return [f.mergeDay(a, b).items[0].g, f.mergeDay(b, a).items[0].g];
+    });
+    check('합칠 때 고친 시각이 같으면 어느 차례로 합쳐도 분류가 적힌 쪽이 남는다', s.join() === 'G,G', JSON.stringify(s));
+    await ctx.close();
+  }
+
+  /* ── 2. 매일 할 일 ── */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => problems.push('스크립트 오류(매일 할 일): ' + e.message));
+    await page.clock.install({ time: new Date('2026-12-14T09:00:00+09:00') });  // 월요일
+    await page.goto(server.url); await boot(page);
+    const text = await T(page);
+    await typeIn(page, '#todo-input', '장보기');
+
+    let s = await page.evaluate(() => { const b = document.getElementById('rt-btn'); return { shown: !b.hidden, label: b.textContent.trim() }; });
+    check("할 일 탭에 '매일 할 일' 버튼이 있다", s.shown && s.label === '매일 할 일', JSON.stringify(s));
+    await page.click('#rt-btn'); await page.waitForTimeout(150);
+    s = await page.evaluate(() => { const t = document.querySelector('#rt-body .rt-ex .rt-text'); return { open: !document.getElementById('rt-sheet').hidden, focus: document.activeElement.id, ex: t && t.textContent, weight: t && Number(getComputedStyle(t).fontWeight), when: document.querySelector('#rt-body .rt-when').textContent, days: [...document.querySelectorAll('#rt-days .rt-day')].map((b) => b.getAttribute('aria-pressed')).join(), cats: !document.getElementById('rt-cats').hidden }; });
+    check("처음 열면 '묵상'을 진하게 예로 보인다(매일)", s.open && s.focus === 'rt-sheet' && s.ex === '묵상' && s.weight >= 700 && s.when === '매일', JSON.stringify(s));
+    const hint = await page.evaluate(() => document.querySelector('#rt-sheet .remind-hint').innerText.split('\n'));
+    check("안내는 세 줄: '자동으로' 들어가고, 처음 열 때 들어가며, 요일을 지정할 수 있다", hint.length === 3 && hint[0].includes('자동으로') && hint[2] === '요일을 지정할 수 있어요(매일, 월, 목 등).', JSON.stringify(hint));
+    check('요일은 처음에 모두 골라져 있고, 분류가 없으면 분류 칩은 없다', s.days === 'true,true,true,true,true,true,true' && !s.cats, JSON.stringify(s));
+    await page.screenshot({ path: `${OUT}/routine-empty.png` });
+    await axe(page, '#rt-sheet', '매일 할 일 장(처음)');
+    await page.click('[data-act="rt-example"]'); await page.waitForTimeout(150);
+    let items = await page.evaluate(() => { const j = window.__jdm; return j.store.days[j.ui.today].items.map((i) => ({ ...i })); });
+    s = { routines: await page.evaluate(() => window.__jdm.store.plan.routines.map((r) => r.text)), toast: await toast(page) };
+    check("'넣기'를 누르면 매일 할 일이 되고 오늘에도 바로 들어간다", s.routines.join() === '묵상' && items.some((i) => i.text === '묵상' && i.id.startsWith('r:')) && s.toast === text.routine.added, JSON.stringify(s));
+
+    // 수요일에만 들어가는 것
+    for (const d of ['일', '월', '화', '목', '금', '토']) await page.click(`#rt-days [aria-label="${d}요일"]`);
+    await page.click('#rt-days [aria-label="수요일"]');  // 하나만 남은 것은 끌 수 없다
+    s = await page.evaluate(() => [...document.querySelectorAll('#rt-days .rt-day')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent).join());
+    check('요일을 고를 수 있고, 마지막 하나는 끌 수 없다', s === '수', s);
+    await typeIn(page, '#rt-input', '주간 회의 준비');
+    s = { toast: await toast(page), list: await page.evaluate(() => [...document.querySelectorAll('#rt-body .rt-row')].map((r) => r.querySelector('.rt-text').textContent + ':' + r.querySelector('.rt-when').textContent)) };
+    check('오늘이 아닌 요일만 고르면 적어 두기만 하고 알린다', s.toast === text.routine.addedLater && s.list.join() === '묵상:매일,주간 회의 준비:수', JSON.stringify(s));
+    await page.screenshot({ path: `${OUT}/routine-list.png` });
+    await axe(page, '#rt-sheet', '매일 할 일 장');
+    for (let i = 0; i < 4 && await page.evaluate(() => !document.getElementById('rt-sheet').hidden); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); }
+    s = await page.evaluate(() => ({ open: !document.getElementById('rt-sheet').hidden, focus: document.activeElement.id }));
+    check('Esc로 닫으면 매일 할 일 버튼으로 돌아온다', !s.open && s.focus === 'rt-btn', JSON.stringify(s));
+    let r = await rows(page);
+    check('오늘 목록 맨 위에 ↻와 함께 들어 있다', r[0].text === '묵상' && r[0].mark && !r[1].mark, JSON.stringify(r));
+    await page.screenshot({ path: `${OUT}/routine-today.png` });
+
+    // 다시 열어도 하나, 지운 것은 돌아오지 않는다
+    await page.reload(); await boot(page);
+    items = await today(page);
+    check('같은 날 다시 열어도 하나뿐이다', items.filter((i) => i.text === '묵상').length === 1, JSON.stringify(items.map((i) => i.text)));
+    await page.locator('#todo-list .row', { hasText: '묵상' }).locator('.del').click(); await page.waitForTimeout(150);
+    await page.reload(); await boot(page);
+    items = await today(page);
+    check('그날 지운 것은 다시 들어가지 않는다', !items.some((i) => i.text === '묵상'), JSON.stringify(items.map((i) => i.text)));
+
+    // 켜 둔 채 자정이 지나면
+    await page.clock.fastForward(15 * 3600 * 1000 + DAY_CHECK + 1000); await page.waitForTimeout(300);  // 화요일
+    s = await page.evaluate(() => ({ today: window.__jdm.ui.today, day: window.__jdm.ui.day }));
+    items = await today(page);
+    check('자정이 지나면 새 날(화)에 매일 할 일이 들어가고, 수요일 것은 들어가지 않는다', s.today === '2026-12-15' && items.map((i) => i.text).join() === '묵상', JSON.stringify([s, items.map((i) => i.text)]));
+    await page.clock.fastForward(24 * 3600 * 1000 + DAY_CHECK); await page.waitForTimeout(300);  // 수요일
+    items = await today(page);
+    s = await page.evaluate(() => ({ overdue: window.__jdm.fn.pastUndone().map(([, i]) => i.text), reminder: window.__jdm.ui.reminder }));
+    check('수요일에는 둘 다 들어간다', items.map((i) => i.text).join() === '묵상,주간 회의 준비', JSON.stringify(items.map((i) => i.text)));
+    check('어제 하지 못한 매일 할 일은 지난 할 일 알림에 나오지 않는다', !s.overdue.includes('묵상') && s.overdue.join() === '장보기', JSON.stringify(s));
+    if (s.reminder) { await page.click('#remind [data-act="remind-close"]'); await page.waitForTimeout(150); }
+
+    // 고치기: 오늘 것이 따라간다. 마친 것은 두고 본다
+    await page.locator('#todo-list .row', { hasText: '주간 회의 준비' }).locator('.chk').click(); await page.waitForTimeout(600);
+    await page.click('#rt-btn'); await page.waitForTimeout(150);
+    await page.click('#rt-body .rt-row:nth-child(1) .rt-text'); await page.waitForTimeout(100);
+    s = await page.evaluate(() => ({ v: document.getElementById('rt-input').value, btn: document.getElementById('rt-save').textContent, note: document.getElementById('rt-editing').textContent, editing: !!document.querySelector('#rt-body .rt-row.editing') }));
+    check("매일 할 일을 누르면 적는 칸으로 불러와 '고치기'가 된다", s.v === '묵상' && s.btn === '고치기' && /고치는 중/.test(s.note) && s.editing, JSON.stringify(s));
+    await typeIn(page, '#rt-input', '말씀 묵상');
+    await page.click('#rt-body .rt-row:nth-child(2) .rt-text'); await page.waitForTimeout(100);
+    await typeIn(page, '#rt-input', '주간 회의 자료');
+    items = await today(page);
+    check('고치면 오늘 들어간 것도 따라 고쳐지고, 이미 마친 것은 두고 본다', items.some((i) => i.text === '말씀 묵상') && items.some((i) => i.text === '주간 회의 준비' && i.state === 'done'), JSON.stringify(items.map((i) => [i.text, i.state])));
+    await page.click('#rt-body .rt-row:nth-child(1) [data-act="rt-del"]'); await page.waitForTimeout(150);
+    s = { n: await page.evaluate(() => window.__jdm.store.plan.routines.length), toast: await toast(page) };
+    check('매일 할 일을 지우면 되돌리기가 뜨고, 오늘 것은 남는다', s.n === 1 && s.toast === text.routine.deleted && (await today(page)).some((i) => i.text === '말씀 묵상'), JSON.stringify(s));
+    await page.click('#toast-act'); await page.waitForTimeout(150);
+    check('되돌리면 다시 돌아온다', (await page.evaluate(() => window.__jdm.store.plan.routines.map((x) => x.text).join())) === '말씀 묵상,주간 회의 자료');
+    await page.click('[data-act="rt-close"]'); await page.waitForTimeout(150);
+
+    // 분류를 고른 매일 할 일
+    await page.click('#set-btn'); await page.click('#pop [data-act="cat-open"]'); await page.waitForTimeout(100);
+    await typeIn(page, '#cat-input', '교회'); await page.click('[data-act="cat-close"]'); await page.waitForTimeout(150);
+    await page.click('#rt-btn'); await page.waitForTimeout(150);
+    s = await page.evaluate(() => [...document.querySelectorAll('#rt-cats .cat')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join());
+    check('분류가 있으면 적는 칸 아래에 분류 칩이 나온다(분류 없음이 골라진 채)', s === '분류 없음*,교회', s);
+    await page.click('#rt-cats .cat:nth-child(2)'); await typeIn(page, '#rt-input', '기도');
+    await page.click('[data-act="rt-close"]'); await page.waitForTimeout(150);
+    items = await today(page); r = await rows(page);
+    const church = await page.evaluate(() => window.__jdm.store.plan.cats[0].id);
+    check('분류를 고른 매일 할 일은 그 분류로 들어간다', items.some((i) => i.text === '기도' && i.g === church) && r.find((x) => x.text === '기도').color === 'blue', JSON.stringify(r));
+
+    // 저장 키와 창 둘
+    const stored = await page.evaluate(([d, p]) => ({ data: localStorage.getItem(d), plan: JSON.parse(localStorage.getItem(p)) }), [DATA, PLAN]);
+    check('매일 할 일은 할 일과 다른 키에 저장된다', stored.plan.routines.length === 3 && !/"routines"/.test(stored.data));
+    const page2 = await ctx.newPage();
+    page2.on('pageerror', (e) => problems.push('스크립트 오류(둘째 창): ' + e.message));
+    await page2.clock.install({ time: new Date('2026-12-16T10:00:00+09:00') });
+    await page2.goto(server.url); await boot(page2);
+    await page2.click('#rt-btn'); await page2.waitForTimeout(100);
+    await typeIn(page2, '#rt-input', '물 한 잔'); await page2.waitForTimeout(400);
+    await page.waitForTimeout(400);
+    s = await page.evaluate(() => { const j = window.__jdm; j.fn.applyRoutines(); return { routines: j.store.plan.routines.map((x) => x.text), n: j.store.days[j.ui.today].items.filter((i) => i.text === '물 한 잔').length }; });
+    check('다른 창에서 적은 매일 할 일이 이 창에도 합쳐지고, 오늘 것은 하나뿐이다', s.routines.includes('물 한 잔') && s.n === 1, JSON.stringify(s));
+    await page2.close();
+    s = await page.evaluate(() => {
+      const f = window.__jdm.fn, fresh = { id: 'r:a:2026-12-16', text: 'x', state: 'todo', c: -100000, t: 1 }, done = { ...fresh, state: 'done', t: 1797000000000 };
+      const day = (it) => ({ items: [it], del: {}, u: 1 });
+      return { same: f.mergeDay(day(fresh), day({ ...fresh })).items.length, done1: f.mergeDay(day(fresh), day(done)).items[0].state, done2: f.mergeDay(day(done), day(fresh)).items[0].state };
+    });
+    check('두 기기가 같은 날 같은 매일 할 일을 넣어도 하나로 합쳐지고, 마친 것이 이긴다', s.same === 1 && s.done1 === 'done' && s.done2 === 'done', JSON.stringify(s));
+    await ctx.close();
+  }
+
+  /* ── 3. 예전 판의 저장 내용으로 열기 ── */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+    const page = await ctx.newPage();
+    const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.clock.install({ time: new Date('2026-12-14T09:00:00+09:00') });
+    await page.addInitScript((key) => {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, JSON.stringify({ days: { '2026-12-14': { items: [{ id: 'a1', text: '예전 할 일', state: 'todo', c: 1, t: 1 }, { id: 'a2', text: '아주 예전 할 일', done: true, c: 2, t: 2 }], del: {}, u: 2 } }, memo: { text: '메모', u: 1 } }));
+    }, DATA);
+    await page.goto(server.url); await boot(page);
+    const s = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#todo-list .row .txt')].map((t) => t.textContent), catRow: !document.getElementById('cat-row').hidden, rt: !document.getElementById('rt-btn').hidden, plan: window.__jdm.store.plan }));
+    check('예전 판의 저장 내용(분류와 매일 할 일 없음)으로 열어도 그대로 보인다', errs.length === 0 && s.rows.join() === '예전 할 일,아주 예전 할 일' && !s.catRow && s.rt && s.plan.cats.length === 0 && s.plan.routines.length === 0, JSON.stringify({ errs, s }));
+    await ctx.close();
+  }
+
+  /* ── 4. 계정 저장(Claude 아티팩트판): 'plan' 문서 ──
+     한 파일로 묶은 판을 열고, Claude 런타임의 계정 저장소를 흉내 낸다. 보낸 문서는 window.__db.sets에 쌓이고,
+     window.__db.listener로 다른 기기에서 온 것처럼 문서를 넣는다 */
+  {
+    const { makeSingle } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools/make-single.mjs')).href);
+    const file = path.join(OUT, 'single.html'); fs.writeFileSync(file, makeSingle('artifact'));
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => problems.push('스크립트 오류(계정 저장): ' + e.message));
+    await page.addInitScript(() => {
+      const db = window.__db = { sets: [], listener: null };
+      const col = {
+        doc: (id) => ({ set: async (body) => { db.sets.push([id, JSON.parse(JSON.stringify(body))]); } }),
+        onSnapshot: (cb) => { db.listener = cb; setTimeout(() => cb({ docs: [], metadata: { fromCache: false } }), 50); },
+      };
+      window.claude = { use: async (name) => (name === 'db' ? { collection: () => col } : name === 'user' ? { id: async () => 'u1' } : null) };
+    });
+    await page.goto(require('url').pathToFileURL(file).href); await boot(page);
+    await page.waitForFunction(() => window.__jdm.sync.mode === 'synced', null, { timeout: 5000 }).catch(() => {});
+    await page.click('#rt-btn'); await page.waitForTimeout(100);
+    await page.click('[data-act="rt-example"]'); await page.click('[data-act="rt-close"]'); await page.waitForTimeout(1500);
+    const key = await page.evaluate(() => window.__jdm.ui.today);
+    let s = await page.evaluate((k) => { const sets = window.__db.sets, last = (id) => [...sets].reverse().find((x) => x[0] === id); const p = last('plan'), d = last('d_' + k); return { mode: window.__jdm.sync.mode, plan: p && p[1].routines.map((r) => r.text), day: d && d[1].items.filter((i) => i.id.startsWith('r:')).map((i) => [i.text, i.t]) }; }, key);
+    check("계정 저장소에 'plan' 문서로 매일 할 일을 보내고, 오늘 들어간 것도 그날 문서로 보낸다", s.mode === 'synced' && s.plan && s.plan.join() === '묵상' && s.day && s.day.join() === '묵상,1', JSON.stringify(s));
+    // 다른 기기에서 매일 할 일을 하나 더 적고, 오늘의 묵상을 마쳤다
+    await page.evaluate((k) => {
+      const j = window.__jdm, plan = JSON.parse(JSON.stringify(j.store.plan)), day = JSON.parse(JSON.stringify(j.store.days[k]));
+      plan.routines.push({ id: 'remote1', text: '다른 기기의 매일 할 일', days: [0, 1, 2, 3, 4, 5, 6], g: '', c: 5, t: Date.now() });
+      for (const it of day.items) if (it.text === '묵상') { it.state = 'done'; it.t = Date.now(); }
+      window.__db.sets.length = 0;
+      window.__db.listener({ docs: [{ id: 'plan', exists: true, data: () => plan }, { id: 'd_' + k, exists: true, data: () => day }], metadata: { fromCache: false } });
+    }, key);
+    await page.waitForTimeout(1500);
+    s = await page.evaluate((k) => { const j = window.__jdm; return { routines: j.store.plan.routines.map((r) => r.text), items: j.store.days[k].items.map((i) => [i.text, i.state]), sent: window.__db.sets.map((x) => x[0]) }; }, key);
+    check('다른 기기의 매일 할 일을 받아 합치고 오늘에도 넣으며, 그 기기에서 마친 것은 마친 채로 남는다', s.routines.join() === '묵상,다른 기기의 매일 할 일' && s.items.some((i) => i[0] === '묵상' && i[1] === 'done') && s.items.some((i) => i[0] === '다른 기기의 매일 할 일' && i[1] === 'todo'), JSON.stringify(s));
+    check('받은 것과 같은 매일 할 일 목록은 되돌려 보내지 않는다', !s.sent.includes('plan'), JSON.stringify(s.sent));
+    await ctx.close();
+  }
+
+  await browser.close(); await server.close();
+  console.log(problems.length ? `\n어긋난 항목 ${problems.length}개\n- ` + problems.join('\n- ') : '\n모두 통과');
+  console.log('찍은 화면: ' + OUT);
+  process.exit(problems.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

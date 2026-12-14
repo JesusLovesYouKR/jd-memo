@@ -1,12 +1,14 @@
 // 할 일 탭. 보고 있는 날(ui.day)의 목록을 그리고, 추가·완료·고치기·지우기·보류 풀기를 한다.
 // 목록은 '아직 하지 않음 → 보류 → 완료' 묶음으로 보인다(store.js의 listOrder). 순서 바꾸기는 reorder.js가 한다.
+// 분류 칩으로 거르면 그 분류만, 묶어 보기를 켜면 분류마다 나눠 보인다(cats.js). 매일 할 일에서 온 할 일은 글 끝에 ↻가 붙는다(routine.js).
 
 import { FEATURES, ITEM_STATE, LIMITS, TIMING } from './config.js';
 import { TEXT } from './text.js';
 import { EVT, emit } from './hub.js';
 import { app, el, h, icon, focusInput, markToday } from './dom.js';
 import { fmtDay } from './dates.js';
-import { itemsOf, listOrder, findItem, countState, roomIn, overdueItems, addItem, setState, setText, removeItem, restoreItem } from './store.js';
+import { itemsOf, listOrder, findItem, countState, roomIn, overdueItems, addItem, setState, setText, removeItem, restoreItem, isRoutineItem, catOf } from './store.js';
+import { shown, grouping, filterCat, catKey, paintRow, groupedRows, renderCatRow, editCatsEl, unfold } from './cats.js';
 import { askToKeep } from './persist.js';
 import { prefs, ui, env } from './state.js';
 import { reducedMotion } from './device.js';
@@ -20,22 +22,30 @@ function rowEl(it) {
   li.append(
     h('button', { type: 'button', class: 'chk', 'data-act': 'toggle', role: 'checkbox', 'aria-checked': String(done), 'aria-label': TEXT.todo.checkLabel(it.text) },
       icon('#st-' + prefs.theme, 'chk-stamp')),
-    h('span', { class: 'txt', 'data-act': 'toggle', text: it.text }));
+    h('span', { class: 'txt', 'data-act': 'toggle' }, it.text, ...(isRoutineItem(it) ? [icon('#i-repeat', 'rt-mark'), h('span', { class: 'sr', text: ` (${TEXT.todo.routineMark})` })] : [])));
   if (hold) li.append(h('button', { type: 'button', class: 'hold-chip', 'data-act': 'unhold', 'aria-label': TEXT.todo.unholdLabel(it.text), text: TEXT.todo.hold }));
   li.append(
     h('button', { type: 'button', class: 'ico edit', 'data-act': 'edit', 'aria-label': TEXT.todo.editLabel(it.text) }, icon('#i-edit')),
     h('button', { type: 'button', class: 'ico del', 'data-act': 'del', 'aria-label': TEXT.todo.deleteLabel(it.text) }, icon('#i-x')));
+  paintRow(li, it);
   return li;
 }
+// 지금 목록에 보이는 할 일(칩으로 거른 분류만)
+const visibleItems = () => itemsOf(ui.day).filter(shown);
+const rowEls = () => [...el.list.querySelectorAll('.row')];
 // 목록 위아래의 것: 날짜 제목, 진행 표시, 빈 화면 안내, 지난 할 일 버튼
 export function renderTodoMeta() {
-  const items = itemsOf(ui.day), done = countState(items, ITEM_STATE.DONE), hold = countState(items, ITEM_STATE.HOLD);
+  const items = visibleItems(), done = countState(items, ITEM_STATE.DONE), hold = countState(items, ITEM_STATE.HOLD);
+  const f = filterCat(), fc = catOf(f);
   el.todoTitle.textContent = fmtDay(ui.day);
   markToday(el.todoToday, ui.day === ui.today);
-  el.todoCount.textContent = TEXT.todo.count(done, items.length, hold);
+  el.todoCount.textContent = fc ? TEXT.todo.countIn(fc.name, done, items.length, hold) : TEXT.todo.count(done, items.length, hold);
   el.todoBar.style.width = items.length ? `${(done / items.length) * 100}%` : '0%';
   el.list.hidden = items.length === 0; el.empty.hidden = items.length > 0;
-  el.emptyTitle.textContent = ui.day === ui.today ? TEXT.todo.emptyToday : TEXT.todo.emptyOther;
+  el.emptyTitle.textContent = fc ? TEXT.todo.emptyIn(fc.name) : ui.day === ui.today ? TEXT.todo.emptyToday : TEXT.todo.emptyOther;
+  el.input.placeholder = fc ? TEXT.todo.placeholderIn(fc.name) : TEXT.todo.placeholder;
+  el.rtBtn.hidden = !FEATURES.routines;
+  renderCatRow();
   const left = ui.day === ui.today ? overdueItems(ui.today).length : 0;
   el.carry.hidden = left === 0;
   if (left) el.carry.textContent = FEATURES.reminder ? TEXT.todo.overdue(left) : TEXT.todo.carry(left);
@@ -48,10 +58,12 @@ export function renderTodo() {
   // 고정한 작은 창으로 옮겨 가 있으면 그 창의 문서를 본다
   const active = el.list.ownerDocument.activeElement, f = el.list.contains(active) ? active : null;
   const fid = f && f.closest('.row') ? f.closest('.row').dataset.id : '', fcls = f ? f.classList[0] : '';
-  const top = el.list.scrollTop;
-  el.list.replaceChildren(...listOrder(itemsOf(ui.day)).map(rowEl));
+  const fgrp = f && f.classList.contains('grp-btn') ? f.dataset.g : null;
+  const top = el.list.scrollTop, items = listOrder(visibleItems());
+  el.list.replaceChildren(...(grouping() ? groupedRows(items, rowEl) : items.map(rowEl)));
   el.list.scrollTop = top;
   if (fid) { const r = rowOf(fid), b = r && (r.querySelector('.' + fcls) || r.querySelector('.chk')); if (b) b.focus({ preventScroll: true }); }
+  if (fgrp != null) { const b = el.list.querySelector(`.grp-btn[data-g="${CSS.escape(fgrp)}"]`); if (b) b.focus({ preventScroll: true }); }
   renderTodoMeta();
 }
 // 다시 그리되, 자리를 옮긴 줄은 원래 자리에서 새 자리로 미끄러지게 한다(움직임 줄이기를 켠 기기에서는 바로 옮긴다).
@@ -59,11 +71,11 @@ export function renderTodo() {
 // 나머지 줄은 자리만 내준다(.moving). 시간과 모양은 css/tokens.css의 --sink-move, --sink-ease, --land-fade, --row-move.
 // 목록의 보이는 곳 밖으로 가거나 밖에서 오는 줄은 가장자리까지만 움직인다. 목록이 길어도 떠나는 빠르기가 같다
 export function renderTodoMoving(lifted = []) {
-  const before = new Map([...el.list.children].map((r) => [r.dataset.id, r.getBoundingClientRect().top]));
+  const before = new Map(rowEls().map((r) => [r.dataset.id, r.getBoundingClientRect().top]));
   renderTodo();
   if (ui.listDirty || reducedMotion()) return;
   const box = el.list.getBoundingClientRect();
-  for (const r of el.list.children) {
+  for (const r of rowEls()) {
     const was = before.get(r.dataset.id); if (was == null) continue;
     const at = r.getBoundingClientRect(), edge = (y) => Math.max(box.top - at.height, Math.min(box.bottom, y));
     const from = edge(was), to = edge(at.top); if (Math.abs(from - to) < 1) continue;
@@ -99,7 +111,9 @@ export function addFromInput() {
     return;
   }
   if (!roomIn(ui.day)) { showToast(TEXT.todo.full(LIMITS.itemsPerDay)); el.input.focus(); return; }  // 가득 찬 날. 적던 글은 칸에 그대로 둔다
-  const it = addItem(ui.day, v.slice(0, LIMITS.itemText));
+  const g = filterCat();  // 분류 칩으로 거르는 동안 적은 것은 그 분류로 들어간다
+  const it = addItem(ui.day, v.slice(0, LIMITS.itemText), null, g);
+  if (grouping()) unfold(catKey(it));  // 묶어 보기에서 접어 둔 분류면 펴서 새 줄이 보이게 한다
   if (env.standalone) askToKeep();
   el.input.value = '';
   renderTodo();
@@ -142,10 +156,10 @@ function cheerIfAllDone() {  // 남은 할 일이 없으면 인형이 뛰고 하
 // 확인 창을 띄우지 않고 지운 뒤, 알림 띠의 되돌리기로 받는다
 export function deleteRow(li) {
   const key = ui.day, id = li.dataset.id;
-  const at = [...el.list.children].findIndex((r) => r.dataset.id === id);
+  const at = rowEls().findIndex((r) => r.dataset.id === id);
   const it = removeItem(key, id); if (!it) return;
   renderTodo();
-  const next = el.list.children[Math.min(Math.max(at, 0), el.list.children.length - 1)];
+  const left = rowEls(), next = left[Math.min(Math.max(at, 0), left.length - 1)];
   if (next) next.querySelector('.chk').focus(); else focusInput();
   showToast(TEXT.todo.deleted, { label: TEXT.undo, fn: () => { restoreItem(key, it); emit(EVT.RENDER); } });
 }
@@ -160,6 +174,7 @@ export function startEdit(row) {
   const inp = h('input', { class: 'txt-edit', type: 'text', maxlength: String(LIMITS.itemText), id: 'edit-' + it.id, 'aria-label': TEXT.todo.editField });
   inp.value = it.text;
   li.querySelector('.txt').replaceWith(inp);
+  const cats = editCatsEl(it); if (cats) li.append(cats);  // 분류를 만들어 두었으면 고치는 칸 아래에 분류 칩
   inp.focus(); inp.select();
   inp.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); finishEdit(true); focusInput(); }  // 한글을 조합하는 중의 Enter는 넘긴다

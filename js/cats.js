@@ -1,0 +1,177 @@
+// 할 일 분류. 할 일 탭의 칩 줄, 할 일 줄의 분류 색, 분류별로 묶어 보기, 할 일을 고칠 때의 분류 칩, 분류 장(만들기, 이름, 색, 지우기).
+// 분류는 store.plan.cats에 있고, 할 일은 분류 id를 g에 적는다(store.js). 분류를 하나도 만들지 않으면 이 파일이 그리는 것은 하나도 보이지 않는다.
+//
+//   칩 줄       전체 · 분류들 · ＋. 분류 칩을 누르면 그 분류만 보이고(ui.cat), 그동안 적는 할 일은 그 분류로 들어간다
+//   묶어 보기   설정 창에서 '분류별로 묶기'를 고르면(prefs.groupView) 전체를 볼 때 분류마다 제목을 달아 나눠 보인다. 제목을 누르면 접고 편다
+//   분류 장     ＋나 설정 창의 '분류 고치기'로 연다. 이름은 그 자리에서 고치고, 색 동그라미를 누르면 다음 색으로 바뀐다
+
+import { FEATURES, LIMITS, CAT_COLORS, ITEM_STATE } from './config.js';
+import { TEXT } from './text.js';
+import { EVT, emit } from './hub.js';
+import { el, h, icon, setBehind } from './dom.js';
+import { store, catOf, addCat, setCat, removeCat, restoreCat, findItem, setItemCat } from './store.js';
+import { prefs, savePrefs, ui } from './state.js';
+import { showToast } from './toast.js';
+
+/* ───────── 묻기 ───────── */
+export const catsOn = () => FEATURES.cats && store.plan.cats.length > 0;
+// 할 일이 보이는 분류 id. 분류가 없거나 지운 분류를 가리키면 ''(분류 없음)
+export const catKey = (it) => (it.g && catOf(it.g) ? it.g : '');
+// 지금 칩으로 거르는 분류. 그 분류가 지워졌으면 전체로 돌아간다
+export function filterCat() {
+  if (ui.cat && !catOf(ui.cat)) ui.cat = '';
+  return catsOn() ? ui.cat : '';
+}
+export const grouping = () => catsOn() && prefs.groupView && !filterCat();
+// 목록에 보일 항목인지(칩으로 거르는 동안)
+export const shown = (it) => { const f = filterCat(); return !f || catKey(it) === f; };
+// 끌어 옮기기가 넘나들 수 없는 칸. 묶어 보기에서는 분류마다 다른 칸이다(reorder.js)
+export const sectionOf = (it) => (grouping() ? catKey(it) : '');
+// 할 일 줄에 분류 색을 입힌다(css/app.css의 [data-color])
+export function paintRow(li, it) {
+  const c = FEATURES.cats && it.g ? catOf(it.g) : null;
+  if (c) li.dataset.color = c.color; else delete li.dataset.color;
+}
+const foldKey = (g) => g || '-';
+export const folded = (g) => prefs.fold.includes(foldKey(g));
+
+/* ───────── 칩 줄 ───────── */
+function chipEl(g, name, color, pressed, act) {
+  return h('button', { type: 'button', class: 'cat' + (g || color ? '' : ' all'), 'data-act': act, 'data-g': g, 'data-color': color || null, 'aria-pressed': String(pressed) },
+    color ? h('span', { class: 'cat-dot', 'aria-hidden': 'true' }) : null, name);
+}
+export function renderCatRow() {
+  const on = catsOn();
+  el.catRow.hidden = !on;
+  if (!on) { el.catRow.replaceChildren(); return; }
+  const f = filterCat();
+  el.catRow.replaceChildren(chipEl('', TEXT.cats.all, '', f === '', 'cat-filter'),
+    ...store.plan.cats.map((c) => chipEl(c.id, c.name, c.color, f === c.id, 'cat-filter')),
+    h('button', { type: 'button', class: 'cat more', 'data-act': 'cat-open', 'aria-label': TEXT.cats.manage, title: TEXT.cats.manage }, icon('#i-plus')));
+}
+// 칩을 눌렀다. 같은 칩을 다시 누르면 전체로 돌아간다
+export function setFilter(g) {
+  ui.cat = g && g !== ui.cat && catOf(g) ? g : '';
+  emit(EVT.RENDER);
+  const b = el.catRow.querySelector(`[data-g="${CSS.escape(ui.cat)}"]`); if (b) b.focus({ preventScroll: true });
+}
+
+/* ───────── 묶어 보기 ───────── */
+// 분류마다 제목 줄과 그 분류의 할 일 줄들. 분류 장의 차례대로, 분류 없음은 맨 끝. 접힌 분류는 제목만 보인다
+export function groupedRows(items, rowEl) {
+  const out = [];
+  for (const g of [...store.plan.cats.map((c) => c.id), '']) {
+    const its = items.filter((it) => catKey(it) === g); if (!its.length) continue;
+    const c = catOf(g), name = c ? c.name : TEXT.cats.none, open = !folded(g);
+    const done = its.filter((it) => it.state === ITEM_STATE.DONE).length;
+    out.push(h('li', { class: 'grp', 'data-color': c ? c.color : null },
+      h('button', { type: 'button', class: 'grp-btn', 'data-act': 'grp-fold', 'data-g': g, 'aria-expanded': String(open), 'aria-label': `${open ? TEXT.cats.fold(name) : TEXT.cats.unfold(name)}, ${TEXT.cats.groupCount(done, its.length)}` },
+        c ? h('span', { class: 'cat-dot', 'aria-hidden': 'true' }) : null, h('span', { text: name }),
+        h('span', { class: 'grp-n', 'aria-hidden': 'true', text: TEXT.cats.groupCount(done, its.length) }), icon('#i-down'))));
+    if (open) out.push(...its.map(rowEl));
+  }
+  return out;
+}
+export function toggleFold(g) {
+  const k = foldKey(g);
+  prefs.fold = folded(g) ? prefs.fold.filter((x) => x !== k) : [...prefs.fold, k];
+  savePrefs(); emit(EVT.RENDER);
+  const b = el.list.querySelector(`.grp-btn[data-g="${CSS.escape(g)}"]`); if (b) b.focus({ preventScroll: true });
+}
+export function unfold(g) { if (folded(g)) { prefs.fold = prefs.fold.filter((x) => x !== foldKey(g)); savePrefs(); } }
+// 설정 창의 '한 목록으로 / 분류별로 묶기'
+export function setGroupView(on) {
+  prefs.groupView = on; savePrefs();
+  for (const b of el.pop.querySelectorAll('[data-act="group-view"]')) b.setAttribute('aria-checked', String((b.dataset.on === '1') === on));
+  emit(EVT.RENDER);
+}
+
+/* ───────── 할 일을 고칠 때의 분류 칩 ─────────
+   고치는 칸 아래에 붙는다. 칩을 눌러도 고치는 칸에서 커서가 빠지지 않게 누르는 순간의 기본 동작을 막는다(빠지면 고치기가 끝난다) */
+export function editCatsEl(it) {
+  if (!catsOn()) return null;
+  const g = catKey(it);
+  const box = h('div', { class: 'cats edit-cats', role: 'group', 'aria-label': TEXT.cats.pickLabel(it.text) },
+    chipEl('', TEXT.cats.none, '', g === '', 'item-cat'), ...store.plan.cats.map((c) => chipEl(c.id, c.name, c.color, g === c.id, 'item-cat')));
+  box.addEventListener('pointerdown', (e) => e.preventDefault());
+  box.addEventListener('mousedown', (e) => e.preventDefault());
+  return box;
+}
+// 고치는 중인 할 일(li)의 분류를 g로 바꾼다. 줄의 색과 칩의 눌림만 그 자리에서 바꾼다(다시 그리면 고치는 칸이 사라진다)
+export function pickItemCat(li, g) {
+  const it = findItem(ui.day, li.dataset.id); if (!it) return;
+  setItemCat(ui.day, it.id, catOf(g) ? g : '');
+  paintRow(li, it);
+  for (const b of li.querySelectorAll('[data-act="item-cat"]')) b.setAttribute('aria-pressed', String(b.dataset.g === catKey(it)));
+  const inp = li.querySelector('.txt-edit'); if (inp) inp.focus();
+}
+
+/* ───────── 분류 장 ───────── */
+export function openCats() {
+  if (ui.sheet || !FEATURES.cats) return;
+  ui.sheet = 'cats';
+  el.catSheet.hidden = false; setBehind(true);
+  renderCatSheet();
+  el.catSheet.focus();
+}
+export function closeCats(refocus) {
+  if (ui.sheet !== 'cats') return;
+  const a = el.catSheet.ownerDocument.activeElement;
+  if (a && a.classList && a.classList.contains('cat-name')) a.blur();  // 고치던 이름을 저장한다
+  ui.sheet = null;
+  el.catSheet.hidden = true; setBehind(ui.reminder);
+  emit(EVT.RENDER);
+  if (refocus) { const b = el.catRow.hidden ? el.input : el.catRow.querySelector('.more'); if (b) b.focus(); }
+}
+function catItemEl(c) {
+  const name = h('input', { type: 'text', class: 'cat-name', value: c.name, maxlength: String(LIMITS.catName), autocomplete: 'off', enterkeyhint: 'done', 'aria-label': TEXT.cats.nameLabel(c.name) });
+  name.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); name.blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); name.value = c.name; name.blur(); }
+  });
+  name.addEventListener('change', () => {  // 다른 곳을 누르거나 Enter. 비우거나 같은 이름이 있으면 원래 이름으로 돌린다
+    const v = name.value.trim(), cur = catOf(c.id); if (!cur) return;
+    if (!v || store.plan.cats.some((x) => x.id !== c.id && x.name === v)) { if (v) showToast(TEXT.cats.same); name.value = cur.name; return; }
+    setCat(c.id, { name: v }); name.value = v; name.setAttribute('aria-label', TEXT.cats.nameLabel(v));
+  });
+  return h('li', { class: 'cat-item', 'data-id': c.id, 'data-color': c.color },
+    h('button', { type: 'button', class: 'cat-swatch', 'data-act': 'cat-color', 'aria-label': TEXT.cats.colorLabel(c.name), title: TEXT.cats.colorLabel(c.name) }),
+    name,
+    h('button', { type: 'button', class: 'ico del', 'data-act': 'cat-del', 'aria-label': TEXT.cats.deleteLabel(c.name) }, icon('#i-x')));
+}
+export function renderCatSheet() {
+  if (ui.sheet !== 'cats') return;
+  const a = el.catSheet.ownerDocument.activeElement;
+  if (a && a.classList && a.classList.contains('cat-name') && el.catList.contains(a)) return;  // 이름을 고치는 중에는 칸을 새로 만들지 않는다(쓰던 글이 사라진다)
+  const cats = store.plan.cats;
+  el.catList.replaceChildren(...(cats.length ? cats.map(catItemEl) : [h('li', { class: 'rt-ex-title cat-empty', text: TEXT.cats.empty })]));
+}
+export function addCatFromInput() {
+  const v = el.catInput.value.trim().slice(0, LIMITS.catName);
+  if (!v) { el.catInput.focus(); el.catInput.classList.remove('nudge'); void el.catInput.offsetWidth; el.catInput.classList.add('nudge'); return; }
+  if (store.plan.cats.length >= LIMITS.cats) { showToast(TEXT.cats.full(LIMITS.cats)); return; }
+  if (store.plan.cats.some((x) => x.name === v)) { showToast(TEXT.cats.same); el.catInput.focus(); return; }
+  const c = addCat(v); if (!c) return;
+  el.catInput.value = '';
+  renderCatSheet(); emit(EVT.RENDER);
+  el.catInput.focus();
+  showToast(TEXT.cats.added(c.name));
+}
+export function nextCatColor(li) {
+  const c = catOf(li.dataset.id); if (!c) return;
+  const color = CAT_COLORS[(CAT_COLORS.indexOf(c.color) + 1) % CAT_COLORS.length];
+  setCat(c.id, { color }); li.dataset.color = color;
+}
+export function deleteCat(li) {
+  const items = [...el.catList.querySelectorAll('.cat-item')], at = items.indexOf(li);
+  const c = removeCat(li.dataset.id); if (!c) return;
+  renderCatSheet(); emit(EVT.RENDER);
+  const left = [...el.catList.querySelectorAll('.cat-item')], next = left[Math.min(at, left.length - 1)];
+  if (next) next.querySelector('.cat-swatch').focus(); else el.catInput.focus();
+  showToast(TEXT.cats.deleted(c.name), { label: TEXT.undo, fn: () => { restoreCat(c); renderCatSheet(); emit(EVT.RENDER); } });
+}
+// 분류 장의 새 이름 칸에서 Enter
+export function initCats() {
+  el.catInput.maxLength = LIMITS.catName;
+  el.catInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); addCatFromInput(); } });
+}

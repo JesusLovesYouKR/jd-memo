@@ -6,16 +6,15 @@
 
 import { FEATURES, STORY, TIMING } from './config.js';
 import { TEXT } from './text.js';
-import { el, activeEl } from './dom.js';
+import { el, activeEl, setBehind } from './dom.js';
 import { parseKey, todayKey, feastOf } from './dates.js';
 import { ui } from './state.js';
 import { showToast, hideToast } from './toast.js';
-import { setBehind } from './reminder.js';
 
 /* ───────── 한마디 ───────── */
 // 날마다 다른 줄에서 시작하고, 같은 날 다시 누르면 다음 줄로 넘어간다(십자가의 말씀과 같은 방식)
 const dayNumber = () => Math.floor(parseKey(todayKey()).getTime() / 864e5);
-const lineOf = (v) => TEXT.cross.line(v.text, v.ref, v.own);
+const lineOf = (v) => TEXT.cross.line(v.text, v.ref);
 let dollTurn = 0, lambTurn = 0;
 function sayDoll() {
   const feast = TEXT.doll.feast[feastOf(todayKey())], lines = TEXT.doll.lines;
@@ -61,7 +60,7 @@ export function openStory() {
 export function closeStory(refocus) {
   if (!ui.story) return;
   ui.story = false;
-  el.story.hidden = true; setBehind(ui.reminder);  // 지난 할 일 알림 위에 열렸던 것이면 아래는 계속 막아 둔다
+  el.story.hidden = true; setBehind(ui.reminder || !!ui.sheet);  // 지난 할 일 알림이나 매일 할 일·분류 장 위에 열렸던 것이면 아래는 계속 막아 둔다
   if (refocus && storyFrom && storyFrom.isConnected && typeof storyFrom.focus === 'function') storyFrom.focus();
   storyFrom = null;
 }

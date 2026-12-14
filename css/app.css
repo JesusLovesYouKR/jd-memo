@@ -330,6 +330,83 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .mini:hover { border-color: var(--ink-soft); }
 .remind-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
 .remind-foot .btn2 { height: var(--btn-h); font-size: 15px; }
+/* ── 할 일 분류(js/cats.js) ──
+   칩 줄은 진행 표시 아래에 있다. 칩을 누르면 그 분류만 보인다. 분류가 있는 할 일은 동그라미 테두리가 분류 색이다.
+   색 이름은 js/config.js의 CAT_COLORS, 색은 css/tokens.css의 --cat-… 값이다 */
+[data-color="blue"] { --c: var(--cat-blue); }
+[data-color="violet"] { --c: var(--cat-violet); }
+[data-color="rose"] { --c: var(--cat-rose); }
+[data-color="green"] { --c: var(--cat-green); }
+[data-color="orange"] { --c: var(--cat-orange); }
+[data-color="brown"] { --c: var(--cat-brown); }
+.cats { flex: none; display: flex; gap: var(--cat-gap); margin: var(--cat-gap) -6px 0; padding: 1px 6px 2px; overflow-x: auto; scrollbar-width: none; }
+.cats::-webkit-scrollbar { display: none; }
+.cat {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: var(--cat-h); padding: 0 10px; border-radius: calc(var(--cat-h) / 2);
+  border: 1.3px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-display); font-size: var(--text-ui); white-space: nowrap;
+}
+.cat:hover { border-color: var(--ink-soft); }
+.cat-dot { flex: none; width: var(--cat-dot); height: var(--cat-dot); border-radius: 50%; background: var(--c); }
+.cat[aria-pressed="true"] { border-style: dashed; border-color: var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 14%, var(--paper)); }
+.cat.all[aria-pressed="true"] { color: var(--accent); }
+.cat.more { padding: 0 8px; color: var(--ink-soft); }
+.cat.more svg { width: 14px; height: 14px; }
+.row[data-color] .chk::before { border-color: var(--c); border-width: var(--cat-ring); }
+.row[data-color].done .chk::before { background: var(--c); border-color: var(--c); }
+/* 할 일을 고치는 동안 입력 칸 아래에 분류 칩이 나온다 */
+.row .edit-cats { grid-column: 2 / -1; margin: -2px 0 0; padding: 0 0 8px; }
+/* 분류별로 묶어 보기(설정 창). 묶음 제목을 누르면 접고 편다 */
+.grp { list-style: none; }
+.grp-btn {
+  display: flex; align-items: center; gap: 7px; width: 100%; padding: 10px 4px 3px; text-align: left;
+  font-family: var(--font-display); font-size: var(--text-ui); color: var(--ink-soft);
+}
+.grp-btn:hover { color: var(--ink); }
+.grp-n { margin-left: auto; font-size: var(--text-small); font-variant-numeric: tabular-nums; }
+.grp-btn svg { width: 14px; height: 14px; transition: transform .15s; }
+.grp-btn[aria-expanded="false"] svg { transform: rotate(-90deg); }
+
+/* ── 매일 할 일(js/routine.js) ──
+   할 일 탭의 진행 표시 끝에 여는 버튼이 있다. 매일 할 일에서 온 할 일은 글 끝에 작은 ↻ 표시가 붙는다 */
+.rt-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: var(--cat-h); padding: 0 10px; border-radius: calc(var(--cat-h) / 2);
+  border: 1.2px dashed var(--accent); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: var(--text-ui); white-space: nowrap;
+}
+.rt-btn:hover { filter: brightness(.97); }
+.rt-btn svg { flex: none; width: 14px; height: 14px; }
+.rt-mark { display: inline-block; width: .85em; height: .85em; margin-left: 6px; vertical-align: -.08em; color: var(--ink-soft); }
+/* 매일 할 일 장과 분류 장. 지난 할 일 알림과 같은 틀(.remind)이고, 가운데만 굴러가며 아래에 적는 칸이 붙어 있다 */
+.sheet-body { flex: 1 1 auto; min-height: 0; margin: 10px -6px 0; padding: 0 6px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.sheet-foot { flex: none; padding-top: 8px; }
+.sheet-foot .add { margin-top: 0; }
+.rt-list { margin: 0; padding: 0; list-style: none; }
+.rt-row { display: flex; align-items: center; gap: 8px; min-height: var(--row-h); border-bottom: 1.5px dashed var(--line); }
+.rt-ico { flex: none; width: 16px; height: 16px; margin-left: 2px; color: var(--c, var(--accent)); }
+.rt-text { flex: 1; min-width: 0; padding: 6px 0; text-align: left; font-size: var(--text); color: var(--ink); overflow-wrap: anywhere; }
+.rt-when { flex: none; font-size: var(--text-small); color: var(--ink-soft); }
+.rt-row.editing { background: var(--accent-soft); border-radius: 10px; }
+.rt-row.editing .rt-when { color: var(--ink-soft-tint); }
+.rt-ex { padding: 8px 12px 4px; border: 1.5px dashed var(--line); border-radius: 12px; }
+.rt-ex-title { margin: 0; font-size: var(--text-small); color: var(--ink-soft); }
+.rt-ex .rt-row { border-bottom: 0; }
+.rt-ex .rt-text { font-weight: 800; }  /* 예로 든 '묵상'은 진하게 */
+.rt-ex .btn2 { flex: none; height: var(--mini-h); padding: 0 12px; }
+.rt-editing { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: var(--text-small); color: var(--ink-soft); }
+.rt-editing .link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-size: var(--text-small); }
+.rt-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: var(--cat-gap); }
+.rt-day { height: var(--rt-day-h); border-radius: 9px; border: 1.3px solid var(--line); background: var(--paper); color: var(--ink-soft); font-family: var(--font-display); font-size: var(--text-ui); }
+.rt-day[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.cat-item { display: flex; align-items: center; gap: 6px; min-height: var(--row-h); border-bottom: 1.5px dashed var(--line); }
+.cat-swatch { flex: none; width: var(--ico-h); height: var(--ico-h); display: grid; place-items: center; border-radius: 50%; }
+.cat-swatch::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px color-mix(in srgb, var(--c) 40%, transparent); }
+.cat-name {
+  flex: 1; min-width: 0; height: calc(var(--row-h) - 8px); padding: 0 8px; border-radius: 9px; border: 1.3px solid transparent; background: transparent;
+  font-size: var(--text-edit); color: var(--ink); outline: none;
+}
+.cat-name:hover { border-color: var(--line); }
+.cat-name:focus { border-color: var(--accent); background: var(--paper); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cat-n { flex: none; font-size: var(--text-small); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
 /* 인형 이야기 카드(js/story.js). 지난 할 일 알림과 같은 틀(.remind)을 쓰고 그 위에 뜬다. 글이 길면 가운데만 굴린다 */
 .story { z-index: 6; }
 .story .title { word-break: keep-all; }  /* 좁은 화면에서 제목이 두 줄이 되어도 낱말 가운데에서 끊기지 않는다 */

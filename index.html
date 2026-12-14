@@ -68,6 +68,9 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
       <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l1.2-4.4L15.6 5.2l3.2 3.2-9.4 9.4L5 19zM13.6 7.2l3.2 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-.8 5.6L17.5 13h-11l3.3-3.4L9 4zM12 13v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 8h8M17 8h3M4 16h3M12 16h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="14.5" cy="8" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="16" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M19.5 11a7.5 7.5 0 0 0-13.7-4.2L4.5 8.4M4.5 3.8v4.6h4.6M4.5 13a7.5 7.5 0 0 0 13.7 4.2l1.3-1.6M19.5 20.2v-4.6h-4.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5 12 15l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
       <symbol id="i-min" viewBox="0 0 24 24"><path d="M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
       <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2c0-2.9 2.1-4.8 4.5-4.8 1.3 0 2.4.6 3 1.6.6-1 1.7-1.6 3-1.6 2.4 0 4.5 1.9 4.5 4.8 0 5.6-7.5 10.2-7.5 10.2z" fill="currentColor"/></symbol>
       <symbol id="st-meadow" viewBox="0 0 24 24">
@@ -307,7 +310,10 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
       <div class="prog" id="todo-prog">
         <span id="todo-count">완료 0 / 0</span>
         <span class="bar" aria-hidden="true"><span class="bar-fill" id="todo-bar"></span></span>
+        <button type="button" class="rt-btn" id="rt-btn" data-act="rt-open" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-repeat"/></svg><span class="rt-btn-label">매일 할 일</span></button>
       </div>
+      <!-- 분류 칩 줄(js/cats.js). 분류를 하나라도 만들면 보인다 -->
+      <div class="cats" id="cat-row" role="group" aria-label="분류로 보기" hidden></div>
       <button type="button" class="carry" id="carry-btn" data-act="carry" hidden></button>
       <ul class="list" id="todo-list" aria-label="할 일 목록"></ul>
       <div class="empty" id="todo-empty" hidden>
@@ -382,6 +388,47 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
       <div class="remind-foot">
         <button type="button" class="btn2" data-act="remind-all">모두 오늘로</button>
         <button type="button" class="btn" data-act="remind-close">나중에 볼게요</button>
+      </div>
+    </div>
+
+    <!-- 매일 할 일(js/routine.js). 지난 할 일 알림과 같은 틀로 종이를 덮는다 -->
+    <div class="remind sheet" id="rt-sheet" role="dialog" aria-labelledby="rt-title" tabindex="-1" hidden>
+      <div class="head">
+        <h2 class="title" id="rt-title">매일 할 일</h2>
+        <div class="nav">
+          <button type="button" class="nav-btn" data-act="rt-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <p class="remind-hint">적어 두면 날마다 오늘 할 일에 자동으로 들어가요.<br>날이 바뀐 뒤 메모지를 처음 열 때 들어가요.<br>요일을 지정할 수 있어요(매일, 월, 목 등).</p>
+      <div class="sheet-body" id="rt-body"></div>
+      <div class="sheet-foot">
+        <p class="rt-editing" id="rt-editing" hidden></p>
+        <div class="add">
+          <label class="sr" for="rt-input">매일 할 일 입력</label>
+          <input id="rt-input" type="text" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="매일 할 일을 적어 보세요">
+          <button type="button" class="btn" id="rt-save" data-act="rt-save">추가</button>
+        </div>
+        <div class="rt-days" id="rt-days" role="group" aria-label="들어갈 요일"></div>
+        <div class="cats rt-cats" id="rt-cats" role="group" aria-label="분류" hidden></div>
+      </div>
+    </div>
+
+    <!-- 할 일 분류 고치기(js/cats.js) -->
+    <div class="remind sheet" id="cat-sheet" role="dialog" aria-labelledby="cat-title" tabindex="-1" hidden>
+      <div class="head">
+        <h2 class="title" id="cat-title">할 일 분류</h2>
+        <div class="nav">
+          <button type="button" class="nav-btn" data-act="cat-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <p class="remind-hint">분류를 만들면 할 일 탭 위에 칩이 생겨요.<br>칩을 누르면 그 분류만 보이고, 할 일을 고칠 때 분류를 바꿀 수 있어요.</p>
+      <ul class="sheet-body cat-list" id="cat-list" aria-label="분류 목록"></ul>
+      <div class="sheet-foot">
+        <div class="add">
+          <label class="sr" for="cat-input">새 분류 이름</label>
+          <input id="cat-input" type="text" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="새 분류 이름(예: 업무)">
+          <button type="button" class="btn" data-act="cat-add">추가</button>
+        </div>
       </div>
     </div>
 

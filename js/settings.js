@@ -1,4 +1,4 @@
-// 위쪽 버튼 아래에 펼쳐지는 작은 창. 설정 창(테마, 저장 안내, 백업, 설치, 단축키, 의견 보내기, 판 번호), 고정 안내, 진단 정보 창의 세 가지가 있다.
+// 위쪽 버튼 아래에 펼쳐지는 작은 창. 설정 창(테마, 지난 할 일, 할 일 분류, 저장 안내, 백업, 설치, 단축키, 의견 보내기, 판 번호), 고정 안내, 진단 정보 창의 세 가지가 있다.
 // 창의 내용은 열 때마다 새로 만든다. 그래서 그때의 상태(설치할 수 있는지, 어떤 기기인지)가 그대로 반영된다.
 
 import { APP, FEATURES, THEMES, POP, SYNC_MODE, INSTALL, MOVE } from './config.js';
@@ -7,7 +7,7 @@ import { EVT, on, emit } from './hub.js';
 import { app, el, h } from './dom.js';
 import { touchOnly, isIOS, isSafari, onHomeScreen, openedFromFile, atOldHome } from './device.js';
 import { DAY_RE } from './dates.js';
-import { store, mergeIntoDay, takeNewerMemo } from './store.js';
+import { store, mergeIntoDay, takeNewerMemo, mergeIntoPlan } from './store.js';
 import { saveLocal } from './persist.js';
 import { sync } from './sync.js';
 import { prefs, savePrefs, ui, env } from './state.js';
@@ -85,6 +85,16 @@ function buildSettings() {
       h('button', { type: 'button', class: 'btn2 wide', 'data-act': 'remind-open', text: TEXT.settings.remindOpen })));
   }
 
+  // 할 일 분류: 보는 방법(한 목록 / 분류별로 묶기)과 분류 장 열기(cats.js)
+  if (FEATURES.cats) {
+    const view = h('div', { class: 'pair', role: 'radiogroup', 'aria-label': TEXT.settings.catsView });
+    for (const [on, label] of [[false, TEXT.settings.catsFlat], [true, TEXT.settings.catsGroup]]) {
+      view.append(h('button', { type: 'button', class: 'choice', role: 'radio', 'aria-checked': String(prefs.groupView === on), 'data-act': 'group-view', 'data-on': on ? '1' : '0', text: label }));
+    }
+    f.append(h('section', null, h('h3', { text: TEXT.settings.cats }), h('p', { text: TEXT.settings.catsHint }), view,
+      h('button', { type: 'button', class: 'btn2 wide', 'data-act': 'cat-open', text: TEXT.settings.catsOpen })));
+  }
+
   // 저장: 어디에 저장되는지, 그리고 사이트판이면 백업
   const save = h('section', null, h('h3', { text: TEXT.settings.save }), h('p', { id: 'sync-text', text: syncText() }));
   if (env.standalone && FEATURES.backup) {
@@ -158,7 +168,7 @@ function buildPinHelp() {
    store 전체를 JSON 파일로 내보내고, 불러올 때는 덮어쓰지 않고 지금 내용과 합친다.
    keepPop: 저장한 뒤에도 작은 창을 열어 둔다(이사 안내에서 쓴다) */
 export async function exportBackup(keepPop) {
-  const body = JSON.stringify({ app: APP.id, v: APP.backupVersion, saved: new Date().toISOString(), days: store.days, memo: store.memo }, null, 1);
+  const body = JSON.stringify({ app: APP.id, v: APP.backupVersion, saved: new Date().toISOString(), days: store.days, memo: store.memo, plan: store.plan }, null, 1);
   const name = TEXT.backup.fileName(APP.name, ui.today);
   if (touchOnly() && navigator.canShare) {  // 휴대폰: 공유 창으로 보내 '파일에 저장'을 고르게 한다. 홈 화면 앱에서는 내려받기가 잘 안 된다
     try {
@@ -185,6 +195,7 @@ function importBackup(file) {
     let changed = 0;
     for (const [k, v] of Object.entries(raw.days)) if (DAY_RE.test(k) && mergeIntoDay(k, v)) changed += 1;
     if (takeNewerMemo(raw.memo)) changed += 1;
+    if (raw.plan && mergeIntoPlan(raw.plan)) changed += 1;  // 판 3부터의 백업 파일에 있다
     saveLocal(); closePop(); emit(EVT.RENDER);
     showToast(changed ? TEXT.backup.merged : TEXT.backup.same);
   };

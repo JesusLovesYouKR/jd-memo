@@ -14,6 +14,10 @@ export const el = {
   // 할 일 탭
   todoTitle: $('todo-title'), todoToday: $('todo-today'), todoCount: $('todo-count'), todoBar: $('todo-bar'),
   carry: $('carry-btn'), list: $('todo-list'), empty: $('todo-empty'), emptyTitle: $('empty-title'), input: $('todo-input'),
+  rtBtn: $('rt-btn'), catRow: $('cat-row'), emptySub: app.querySelector('#todo-empty .empty-sub'),
+  // 매일 할 일 장, 분류 장
+  rtSheet: $('rt-sheet'), rtBody: $('rt-body'), rtInput: $('rt-input'), rtSave: $('rt-save'), rtDays: $('rt-days'), rtCats: $('rt-cats'), rtEditing: $('rt-editing'),
+  catSheet: $('cat-sheet'), catList: $('cat-list'), catInput: $('cat-input'),
   // 달력 탭
   calTitle: $('cal-title'), calToday: $('cal-today'), calGrid: $('cal-grid'), sumDay: $('sum-day'), sumInfo: $('sum-info'),
   // 메모지 탭
@@ -61,3 +65,5 @@ export const cssPx = (name) => parseFloat(getComputedStyle(desk).getPropertyValu
 // '오늘' 버튼에 지금 오늘을 보고 있는지 적는다. css/app.css가 이 표시가 있을 때만 버튼에 색을 채운다
 export function markToday(btn, on) { if (on) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current'); }
 export function focusInput() { if (!softKeyboard()) el.input.focus(); }
+// 종이를 덮는 장(지난 할 일 알림, 이야기 카드, 매일 할 일, 분류)이 열려 있는 동안 아래의 탭과 목록은 누를 수 없게 한다
+export function setBehind(inert) { for (const n of [el.tabList, ...Object.values(el.panels)]) n.inert = inert; }

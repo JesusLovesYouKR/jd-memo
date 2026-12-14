@@ -39,6 +39,14 @@
   --sky-bottom: #E8F5EC;   /* 위쪽 그림의 하늘, 아래 */
   --cross-wood: #A8825D;   /* 위쪽 그림의 십자가(나무 색) */
   --cross-shade: #87643F;  /* 십자가의 그늘진 쪽 */
+  /* 할 일 분류의 색. 이름은 js/config.js의 CAT_COLORS와 같아야 한다. 할 일의 동그라미 테두리, 칩과 묶음 제목의 점, 매일 할 일의 표시에 쓴다.
+     종이 위에서 또렷하고, 마친 할 일의 동그라미를 칠했을 때 흰 도장이 보이도록 너무 옅지 않게 골랐다 */
+  --cat-blue: #4A82B6;
+  --cat-violet: #9066BF;
+  --cat-rose: #CC6385;
+  --cat-green: #4F9461;
+  --cat-orange: #CF7F2E;
+  --cat-brown: #94704F;
 
   /* ── 메모지 틀 ── */
   --pad-max-w: 400px;      /* 메모지의 가장 큰 너비 */
@@ -97,6 +105,11 @@
   --edit-gap: 5px;         /* 할 일을 고치는 칸의 위아래 여백. 칸의 높이는 줄 높이에서 이만큼씩 뺀 것이라, 고칠 때 줄이 늘어나지 않는다 */
   --head-h: 30px;          /* 날짜 제목 줄 */
   --carry-h: 30px;         /* '지난 할 일 살펴보기' 버튼 */
+  --cat-h: 28px;           /* 분류 칩과 '매일 할 일' 버튼 */
+  --cat-gap: 6px;          /* 분류 칩 사이, 그리고 칩 줄 위의 여백 */
+  --cat-dot: 8px;          /* 칩과 묶음 제목의 색 점 */
+  --cat-ring: 2px;         /* 분류가 있는 할 일의 동그라미 테두리 굵기(분류가 없으면 1.6px) */
+  --rt-day-h: 32px;        /* 매일 할 일 장의 요일 버튼 */
   --story-gap: 12px;       /* 인형 이야기 카드의 문단 사이 */
   --story-fade: 20px;      /* 인형 이야기 카드: 아래에 글이 더 있을 때 아래 끝이 옅어지는 높이 */
   --text-note: 11.5px;     /* 가장 작은 글자: 인형 이야기 카드 맨 아래의 출처 */
@@ -122,7 +135,7 @@
 
 /* 손가락으로 누르는 기기: 입력 칸은 16px 이상(아이폰이 화면을 확대하지 않게), 버튼은 크게 */
 @media (pointer: coarse) {
-  :root { --text-edit: 16px; --text-input: 16px; --tab-h: 40px; --chip-h: 34px; --nav-h: 34px; --mini-h: 34px; --ico-w: 38px; --ico-h: 44px; }
+  :root { --text-edit: 16px; --text-input: 16px; --tab-h: 40px; --chip-h: 34px; --nav-h: 34px; --mini-h: 34px; --ico-w: 38px; --ico-h: 44px; --cat-h: 32px; --rt-day-h: 38px; }
 }
 /* 넓은 터치 화면(아이패드 같은 태블릿): 메모지가 화면 가운데에 작게 남지 않게 통째로 키운다.
    기준(700px)은 휴대폰을 가로로 눕혔을 때(높이 430px 안팎)는 들지 않게 고른 값이다 */
@@ -150,6 +163,7 @@
     --paper-gap: 6px; --paper-overlap: 8px; --paper-radius: 14px; --panel-gap: 10px; --panel-foot: 8px; --tabs-pad: 8px; --stack-gap: 6px; --prog-gap: 4px;
     --tab-h: 28px; --btn-h: 32px; --chip-h: 26px; --nav-h: 24px; --head-h: 24px; --carry-h: 24px;
     --row-h: 32px; --row-pad: 5px; --edit-gap: 3px; --ico-w: 26px; --ico-h: 28px;
+    --cat-h: 22px; --cat-gap: 4px; --cat-dot: 7px; --rt-day-h: 26px;
   }
 }
 /* 다크 모드인 기기: 색은 하나도 바꾸지 않고 같은 선언을 되풀이한다. 삼성 인터넷은 이런 규칙이 있는 페이지를
