@@ -59,7 +59,7 @@ body:has(.desk[data-boot]) { background: var(--paper); } /* 그동안은 종이 
    그래서 커서가 빠진 뒤 잠깐(TIMING.typingEnd) 뒤에 .typing을 뗀다. 컴퓨터에는 두 표시가 붙지 않아 낮은 창에서도 접지 않는다 */
 @media (max-height: 480px) {
   .desk.kb-up.typing .scene { display: none; }
-  .desk.kb-up.typing .tools { display: none; }  /* 자판이 올라와 쓰는 동안에는 도구 줄(매일 할 일, 분류 칩)도 접어 목록을 지킨다 */
+  .desk.kb-up.typing .tools-box { display: none; }  /* 자판이 올라와 쓰는 동안에는 도구 줄(매일 할 일, 분류 칩)도 접어 목록을 지킨다 */
   .desk.kb-up.typing .paper { margin-top: max(var(--paper-gap), env(safe-area-inset-top)); }
 }
 
@@ -369,8 +369,28 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 [data-color="teal"] { --c: var(--cat-teal); }
 [data-color="brown"] { --c: var(--cat-brown); }
 [data-color="olive"] { --c: var(--cat-olive); }
-.cats, .tools { flex: none; display: flex; align-items: center; gap: var(--cat-gap); margin: var(--cat-gap) -6px 0; padding: 1px 6px 2px; overflow-x: auto; scrollbar-width: none; }
-.cats::-webkit-scrollbar, .tools::-webkit-scrollbar { display: none; }
+/* 고칠 때의 칩과 매일 할 일 장의 칩은 넘치면 다음 줄로 내려 모두 보인다(고르는 동안만 보이는 줄이다) */
+.cats { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cat-gap); margin: var(--cat-gap) 0 0; padding: 1px 0 2px; }
+/* 도구 줄은 한 줄을 지키고 옆으로 민다. 넘친 쪽 끝에 화살표가 뜬다(js/cats.js의 '도구 줄이 넘칠 때') */
+.tools-box { position: relative; flex: none; min-width: 0; margin: var(--cat-gap) -6px 0; }
+.tools-box[hidden] { display: none; }
+.tools {
+  display: flex; align-items: center; gap: var(--cat-gap); padding: 1px 6px 2px; overflow-x: auto; scrollbar-width: none;
+  scroll-padding-inline: var(--tools-arrow-w);  /* Tab으로 칩에 닿거나 칩을 고르면, 그 칩이 화살표에 가리지 않게 민다 */
+}
+.tools::-webkit-scrollbar { display: none; }
+.tools[hidden] { display: none; }
+.tools.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.tools.dragging .cat, .tools.dragging .rt-btn { cursor: grabbing; }
+.tools-arrow {
+  position: absolute; top: 0; bottom: 0; z-index: 1; display: flex; align-items: center; width: var(--tools-arrow-w); padding: 0 3px;
+  border: 0; color: var(--ink-soft); cursor: pointer;
+}
+.tools-arrow[hidden] { display: none; }
+.tools-arrow:hover { color: var(--ink); }
+.tools-arrow svg { flex: none; width: 18px; height: 18px; }
+.tools-arrow.prev { left: 0; justify-content: flex-start; background: linear-gradient(to right, var(--paper) 55%, color-mix(in srgb, var(--paper) 0%, transparent)); }
+.tools-arrow.next { right: 0; justify-content: flex-end; background: linear-gradient(to left, var(--paper) 55%, color-mix(in srgb, var(--paper) 0%, transparent)); }
 /* 진행 표시와 도구 줄. 낮은 화면(눕힌 휴대폰, 자판이 올라온 휴대폰, 컴퓨터의 낮은 창과 고정한 작은 창)에서는 한 줄로 붙여
    목록이 보이는 줄을 지킨다. 그때 진행 막대는 --bar-min 너비로 줄고, 도구 줄이 남은 자리를 쓰며 옆으로 밀린다 */
 .meta { flex: none; display: flex; flex-direction: column; }
@@ -378,11 +398,11 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
   .meta { flex-direction: row; align-items: center; gap: 10px; margin-top: var(--prog-gap); }
   .meta .prog { flex: 0 0 auto; margin-top: 0; }
   .meta .bar { flex: none; width: var(--bar-min); }
-  .meta .tools { flex: 1 1 0; min-width: 0; margin: 0 -6px 0 0; padding: 1px 6px 2px 0; }
+  .meta .tools-box { flex: 1 1 0; min-width: 0; margin: 0 -6px 0 0; }
+  .meta .tools { padding: 1px 6px 2px 0; }
   .edit-cats.lone { display: none; }  /* 분류가 없을 때 고칠 때의 '＋ 새 분류'는 줄을 늘리므로 낮은 화면에서는 빼고, 도구 줄의 '＋ 분류 만들기'로 만든다 */
 }
 /* 도구 줄: 매일 할 일 | 분류 칩. 줄 전체가 옆으로 밀린다 */
-.tools[hidden] { display: none; }
 .cat-chips { flex: none; display: flex; gap: var(--cat-gap); }
 .cat-chips[hidden] { display: none; }
 .tools-sep { flex: none; width: 1.5px; height: calc(var(--cat-h) * .6); margin: 0 2px; background: var(--line); }

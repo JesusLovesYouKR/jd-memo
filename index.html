@@ -313,11 +313,16 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
         <span id="todo-count">완료 0 / 0</span>
         <span class="bar" aria-hidden="true"><span class="bar-fill" id="todo-bar"></span></span>
       </div>
-      <!-- 도구 줄: 매일 할 일(js/routine.js) | 분류 칩(js/cats.js). 분류가 없으면 '＋ 분류 만들기'만 있다. 넘치면 옆으로 민다 -->
-      <div class="tools" id="todo-tools">
-        <button type="button" class="rt-btn" id="rt-btn" data-act="rt-open" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-repeat"/></svg><span class="rt-btn-label">매일 할 일</span></button>
-        <span class="tools-sep" id="tools-sep" aria-hidden="true" hidden></span>
-        <div class="cat-chips" id="cat-row" role="group" aria-label="분류로 보기" hidden></div>
+      <!-- 도구 줄: 매일 할 일(js/routine.js) | 카테고리 칩(js/cats.js). 카테고리가 없으면 '＋ 카테고리 만들기'만 있다.
+           넘치면 옆으로 민다. 넘친 쪽 끝에 화살표가 뜬다(마우스용. 칩은 Tab으로도 닿으므로 화살표는 Tab과 화면 읽기에서 뺀다) -->
+      <div class="tools-box" id="tools-box">
+        <div class="tools" id="todo-tools">
+          <button type="button" class="rt-btn" id="rt-btn" data-act="rt-open" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-repeat"/></svg><span class="rt-btn-label">매일 할 일</span></button>
+          <span class="tools-sep" id="tools-sep" aria-hidden="true" hidden></span>
+          <div class="cat-chips" id="cat-row" role="group" aria-label="카테고리로 보기" hidden></div>
+        </div>
+        <button type="button" class="tools-arrow prev" id="tools-prev" data-act="tools-scroll" data-dir="-1" tabindex="-1" aria-hidden="true" title="앞으로" hidden><svg viewBox="0 0 24 24"><use href="#i-left"/></svg></button>
+        <button type="button" class="tools-arrow next" id="tools-next" data-act="tools-scroll" data-dir="1" tabindex="-1" aria-hidden="true" title="뒤로" hidden><svg viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
       </div>
       </div>
       <button type="button" class="carry" id="carry-btn" data-act="carry" hidden></button>
@@ -428,24 +433,24 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
           <button type="button" class="btn" id="rt-save" data-act="rt-save">추가</button>
         </div>
         <div class="rt-days" id="rt-days" role="group" aria-label="들어갈 요일"></div>
-        <div class="cats rt-cats" id="rt-cats" role="group" aria-label="분류" hidden></div>
+        <div class="cats rt-cats" id="rt-cats" role="group" aria-label="카테고리" hidden></div>
       </div>
     </div>
 
-    <!-- 할 일 분류 고치기(js/cats.js) -->
+    <!-- 할 일 카테고리 고치기(js/cats.js). 코드와 문서에서는 '분류'라고 부른다 -->
     <div class="remind sheet" id="cat-sheet" role="dialog" aria-labelledby="cat-title" tabindex="-1" hidden>
       <div class="head">
-        <h2 class="title" id="cat-title">할 일 분류</h2>
+        <h2 class="title" id="cat-title">할 일 카테고리</h2>
         <div class="nav">
           <button type="button" class="nav-btn" data-act="cat-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
       </div>
-      <p class="remind-hint">분류를 만들면 할 일 탭 위에 칩이 생겨요.<br>칩을 누르면 그 분류만 보이고, 할 일을 고칠 때 분류를 바꿀 수 있어요.</p>
-      <ul class="sheet-body cat-list" id="cat-list" aria-label="분류 목록"></ul>
+      <p class="remind-hint">카테고리를 만들면 할 일 탭 위에 칩이 생겨요.<br>칩을 누르면 그 카테고리만 보이고, 할 일을 고칠 때 카테고리를 바꿀 수 있어요.</p>
+      <ul class="sheet-body cat-list" id="cat-list" aria-label="카테고리 목록"></ul>
       <div class="sheet-foot">
         <div class="add">
-          <label class="sr" for="cat-input">새 분류 이름</label>
-          <input id="cat-input" type="text" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="새 분류 이름(예: 업무)">
+          <label class="sr" for="cat-input">새 카테고리 이름</label>
+          <input id="cat-input" type="text" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="새 카테고리 이름(예: 업무)">
           <button type="button" class="btn" data-act="cat-add">추가</button>
         </div>
       </div>

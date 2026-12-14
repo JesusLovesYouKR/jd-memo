@@ -27,7 +27,7 @@ import { applyArt, drawIcon, showVerse } from './art.js';
 import { tapDoll, tapLamb, openStory, closeStory } from './story.js';
 import { render, setTab, gotoDay, shiftMonth, setTheme, tick } from './nav.js';
 import { onKey } from './keys.js';
-import { setFilter, toggleFold, setGroupView, pickItemCat, startNewCat, openCats, closeCats, addCatFromInput, nextCatColor, deleteCat, initCats } from './cats.js';
+import { setFilter, toggleFold, setGroupView, pickItemCat, startNewCat, openCats, closeCats, addCatFromInput, nextCatColor, deleteCat, initCats, scrollTools, initToolsScroll } from './cats.js';
 import { applyRoutines, openRoutine, closeRoutine, saveRoutine, addExample, editRoutine, cancelRoutineEdit, deleteRoutine, toggleDay, pickRoutineCat, initRoutine } from './routine.js';
 import { initReorder } from './reorder.js';
 import { renderPin, onPin, closeFloat, initDesktop, requestClaudeInstall, fitAppWindowOnce, hideWindow, closeWindow } from './pin.js';
@@ -57,6 +57,7 @@ app.addEventListener('click', (e) => {
     case 'carry': if (FEATURES.reminder) openReminder(); else carryAllToToday(); break;
     // 할 일 분류(cats.js)
     case 'cat-filter': setFilter(t.dataset.g); break;
+    case 'tools-scroll': scrollTools(Number(t.dataset.dir) || 1); break;
     case 'grp-fold': toggleFold(t.dataset.g); break;
     case 'item-cat': if (li) pickItemCat(li, t.dataset.g); break;
     case 'item-cat-new': if (li) startNewCat(li, () => finishEdit(true)); break;
@@ -142,7 +143,7 @@ el.input.addEventListener('keydown', (e) => {
 });
 el.memo.addEventListener('input', onMemoInput);
 initReorder(el.list);  // 할 일을 꾹 눌러 끌어 순서 바꾸기
-initCats(); initRoutine();  // 분류 장과 매일 할 일 장의 적는 칸에서 Enter
+initCats(); initRoutine(); initToolsScroll();  // 분류 장과 매일 할 일 장의 적는 칸에서 Enter
 document.addEventListener('keydown', (e) => { ui.touched = true; onKey(e); });
 $('pip-back').addEventListener('click', closeFloat);
 

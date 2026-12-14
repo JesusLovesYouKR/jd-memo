@@ -33,26 +33,26 @@ export const TEXT = Object.freeze({
     routineMark: '매일 할 일',  // 매일 할 일에서 온 할 일의 ↻ 표시를 화면 읽기 프로그램이 읽는 말
   },
 
-  // 할 일 분류(js/cats.js). 칩 줄, 분류 장, 고칠 때의 분류 칩, 묶어 보기
+  // 할 일 분류(js/cats.js). 칩 줄, 분류 장, 고칠 때의 분류 칩, 묶어 보기. 화면에서는 '카테고리'라고 부른다(2026-12-14.4부터)
   cats: {
     all: '전체',
-    none: '분류 없음',
-    manage: '분류 고치기',
-    make: '분류 만들기',      // 분류가 하나도 없을 때 도구 줄에 보이는 칩
-    newChip: '새 분류',       // 할 일을 고칠 때 그 자리에서 분류를 만드는 칩
-    newName: '새 분류 이름',
-    tagLabel: ', 분류 ',       // 할 일 글 끝의 분류 이름표 앞에 화면 읽기 프로그램만 읽는 말
-    rowLabel: '분류로 보기',
-    pickLabel: (text) => `${text}의 분류`,
+    none: '카테고리 없음',
+    manage: '카테고리 고치기',
+    make: '카테고리 만들기',  // 분류가 하나도 없을 때 도구 줄에 보이는 칩
+    newChip: '새 카테고리',   // 할 일을 고칠 때 그 자리에서 분류를 만드는 칩
+    newName: '새 카테고리 이름',
+    tagLabel: ', 카테고리 ',   // 할 일 글 끝의 분류 이름표 앞에 화면 읽기 프로그램만 읽는 말
+    rowLabel: '카테고리로 보기',
+    pickLabel: (text) => `${text}의 카테고리`,
     colorLabel: (name) => `${name} 색 바꾸기`,
     nameLabel: (name) => `${name} 이름`,
-    deleteLabel: (name) => `${name} 분류 지우기`,
+    deleteLabel: (name) => `${name} 카테고리 지우기`,
     count: (n) => `${n}개`,
-    added: (name) => `'${name}' 분류를 만들었어요`,
-    deleted: (name) => `'${name}' 분류를 지웠어요. 할 일은 그대로 있어요`,
-    full: (n) => `분류는 ${n}개까지 만들 수 있어요`,
-    same: '같은 이름의 분류가 있어요',
-    empty: '아직 만든 분류가 없어요',
+    added: (name) => `'${name}' 카테고리를 만들었어요`,
+    deleted: (name) => `'${name}' 카테고리를 지웠어요. 할 일은 그대로 있어요`,
+    full: (n) => `카테고리는 ${n}개까지 만들 수 있어요`,
+    same: '같은 이름의 카테고리가 있어요',
+    empty: '아직 만든 카테고리가 없어요',
     groupCount: (done, total) => `${done}/${total}`,
     fold: (name) => `${name} 접기`,
     unfold: (name) => `${name} 펴기`,
@@ -135,12 +135,12 @@ export const TEXT = Object.freeze({
     remindOn: '켜 두기',
     remindOff: '꺼 두기',
     remindOpen: '지난 할 일 보기',
-    cats: '할 일 분류',
-    catsHint: '분류를 만들면 할 일 탭 위에 칩이 생기고, 칩을 누르면 그 분류만 보여요.',
+    cats: '할 일 카테고리',
+    catsHint: '카테고리를 만들면 할 일 탭 위에 칩이 생기고, 칩을 누르면 그 카테고리만 보여요.',
     catsView: '보는 방법',
     catsFlat: '한 목록으로',
-    catsGroup: '분류별로 묶기',
-    catsOpen: '분류 고치기',
+    catsGroup: '카테고리별로 묶기',
+    catsOpen: '카테고리 고치기',
     story: '예수님 인형 이야기',
     storyHint: '일상의 모든 순간, 예수님과 함께. 인형을 톡톡톡 세 번 눌러도 열려요.',
     storyOpen: '이야기 보기',

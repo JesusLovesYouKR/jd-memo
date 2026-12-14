@@ -5,7 +5,7 @@
 export const APP = Object.freeze({
   name: '언제나 함께',  // 앱 이름. 백업 파일 이름과 공유 제목에 쓴다. 화면의 이름은 index.html과 매니페스트에 있다(2026-12-11에 '예수님 인형 메모지'에서 바꿈)
   id: 'jesus-doll-memo',       // 백업 파일 안에 적는 앱 표시
-  version: '2026-12-14.3',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
+  version: '2026-12-14.4',     // 판. 배포한 날짜와 그날의 차례. 고쳐서 배포할 때마다 바꾼다. 설정 창 맨 아래와 의견에 붙는 정보에 쓴다
   backupVersion: 3,            // 백업 파일 형식의 판. 2부터 할 일에 state가, 3부터 분류와 매일 할 일(plan), 할 일의 분류(g), 둘째 장부터의 메모(notes)가 들어간다
 });
 
@@ -92,6 +92,12 @@ export const ROUTINE = Object.freeze({
 
 // 메모 여러 장. 첫 장은 예전부터 있던 메모(store.memo)이고 이 id로 부른다. 저장되는 값(기억해 둔 마지막 메모)이므로 바꾸지 않는다
 export const MEMO = Object.freeze({ mainId: 'main' });
+// 도구 줄(매일 할 일 | 카테고리 칩)이 넘칠 때(js/cats.js). 넘친 쪽 끝의 화살표, 마우스 휠, 마우스로 끌기로 옆으로 민다. 화살표의 폭은 css/tokens.css의 --tools-arrow-w
+export const TOOLS_SCROLL = Object.freeze({
+  step: 0.7,       // 화살표를 한 번 누르면 줄 폭의 이만큼 민다
+  dragStart: 6,    // 마우스로 이만큼(px) 끌어야 미는 것으로 친다. 덜 움직이면 칩을 누른 것이다
+  wheelLine: 16,   // 휠이 줄 단위로 알려 올 때 한 줄을 이만큼(px)으로 친다
+});
 
 /* ───────── 제한 ───────── */
 export const LIMITS = Object.freeze({

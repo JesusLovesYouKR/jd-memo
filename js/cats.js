@@ -6,13 +6,14 @@
 //   묶어 보기   설정 창에서 '분류별로 묶기'를 고르면(prefs.groupView) 전체를 볼 때 분류마다 제목을 달아 나눠 보인다. 제목을 누르면 접고 편다
 //   분류 장     ＋나 설정 창의 '분류 고치기'로 연다. 이름은 그 자리에서 고치고, 색 동그라미를 누르면 다음 색으로 바뀐다
 
-import { FEATURES, LIMITS, CAT_COLORS, ITEM_STATE } from './config.js';
+import { FEATURES, LIMITS, CAT_COLORS, ITEM_STATE, TOOLS_SCROLL } from './config.js';
 import { TEXT } from './text.js';
 import { EVT, emit } from './hub.js';
 import { el, h, icon, setBehind } from './dom.js';
 import { store, catOf, addCat, setCat, removeCat, restoreCat, findItem, setItemCat } from './store.js';
 import { prefs, savePrefs, ui } from './state.js';
 import { showToast } from './toast.js';
+import { reducedMotion } from './device.js';
 
 /* ───────── 묻기 ───────── */
 export const catsOn = () => FEATURES.cats && store.plan.cats.length > 0;
@@ -50,7 +51,7 @@ function chipEl(g, name, color, pressed, act) {
 }
 export function renderCatRow() {
   const cats = FEATURES.cats, rt = FEATURES.routines;
-  el.todoTools.hidden = !cats && !rt;
+  el.todoTools.hidden = el.toolsBox.hidden = !cats && !rt;
   el.rtBtn.hidden = !rt;
   el.toolsSep.hidden = !(cats && rt);
   el.catRow.hidden = !cats;
@@ -63,12 +64,81 @@ export function renderCatRow() {
   el.catRow.replaceChildren(chipEl('', TEXT.cats.all, '', f === '', 'cat-filter'),
     ...store.plan.cats.map((c) => chipEl(c.id, c.name, c.color, f === c.id, 'cat-filter')),
     h('button', { type: 'button', class: 'cat more', 'data-act': 'cat-open', 'aria-label': TEXT.cats.manage, title: TEXT.cats.manage }, icon('#i-plus')));
+  updateToolsArrows();
 }
 // 칩을 눌렀다. 같은 칩을 다시 누르면 전체로 돌아간다
 export function setFilter(g) {
   ui.cat = g && g !== ui.cat && catOf(g) ? g : '';
   emit(EVT.RENDER);
-  const b = el.catRow.querySelector(`[data-g="${CSS.escape(ui.cat)}"]`); if (b) b.focus({ preventScroll: true });
+  const b = el.catRow.querySelector(`[data-g="${CSS.escape(ui.cat)}"]`); if (b) { b.focus({ preventScroll: true }); revealInTools(b); }
+}
+
+/* ───────── 도구 줄이 넘칠 때 ─────────
+   도구 줄은 한 줄이라 카테고리가 많거나 창이 좁으면 넘친다. 손가락으로는 옆으로 밀면 되지만 컴퓨터의 마우스로는 옆으로 굴릴 수 없다.
+   그래서 넘친 쪽 끝에 화살표를 띄우고(누르면 줄 폭의 TOOLS_SCROLL.step만큼 민다), 마우스 휠을 위아래로 굴리면 옆으로 밀고,
+   마우스로 끌어도 민다. 끝까지 밀었으면 휠은 목록에 넘긴다. 화살표는 손가락 기기에서도 보여 더 있다는 것을 알린다 */
+let toolsDrag = null;  // 마우스로 끄는 중: { id, x, left, moved }
+const toolsMax = () => el.todoTools.scrollWidth - el.todoTools.clientWidth;
+export function updateToolsArrows() {
+  const s = el.todoTools, max = toolsMax(), over = !el.toolsBox.hidden && max > 1;
+  el.toolsPrev.hidden = !over || s.scrollLeft <= 1;
+  el.toolsNext.hidden = !over || s.scrollLeft >= max - 1;
+}
+// 화살표를 눌렀다. dir은 -1(앞) 또는 1(뒤)
+export function scrollTools(dir) {
+  const s = el.todoTools;
+  s.scrollBy({ left: dir * Math.max(40, s.clientWidth * TOOLS_SCROLL.step), behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
+// 고른 칩이 화살표에 가리지 않게 줄을 민다. 화살표 폭은 css/app.css가 scroll-padding으로 준다
+function revealInTools(b) {
+  const s = el.todoTools, pad = parseFloat(getComputedStyle(s).scrollPaddingLeft) || 0;
+  const r = b.getBoundingClientRect(), o = s.getBoundingClientRect();
+  if (r.left < o.left + pad) s.scrollLeft -= o.left + pad - r.left;
+  else if (r.right > o.right - pad) s.scrollLeft += r.right - (o.right - pad);
+}
+function toolsWheel(e) {
+  if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;  // 확대, 옆으로 굴리기(트랙패드, Shift+휠)는 브라우저에 맡긴다
+  const s = el.todoTools, max = toolsMax(); if (max <= 1) return;
+  const d = e.deltaY * (e.deltaMode === 1 ? TOOLS_SCROLL.wheelLine : e.deltaMode === 2 ? s.clientWidth : 1);
+  if ((d < 0 && s.scrollLeft <= 0) || (d > 0 && s.scrollLeft >= max - 1)) return;  // 끝이면 목록이 구른다
+  e.preventDefault();
+  s.scrollLeft += d;
+}
+function toolsDragStart(e) {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || toolsMax() <= 1) return;
+  toolsDrag = { id: e.pointerId, x: e.clientX, left: el.todoTools.scrollLeft, moved: false };
+}
+function toolsDragMove(e) {
+  const d = toolsDrag; if (!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x, s = el.todoTools;
+  if (!d.moved) {
+    if (Math.abs(dx) < TOOLS_SCROLL.dragStart) return;
+    d.moved = true; s.classList.add('dragging');
+    try { s.setPointerCapture(e.pointerId); } catch { /* 이미 손을 뗐다 */ }
+  }
+  s.scrollLeft = d.left - dx;
+}
+// 끌었으면 손을 뗄 때 따라오는 누르기(click)를 삼켜, 끌다 놓은 칩이 눌리지 않게 한다
+function toolsDragEnd(e) {
+  const d = toolsDrag; if (!d || e.pointerId !== d.id) return;
+  toolsDrag = null;
+  const s = el.todoTools; s.classList.remove('dragging');
+  if (!d.moved) return;
+  const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+  s.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => s.removeEventListener('click', swallow, { capture: true }), 0);
+}
+export function initToolsScroll() {
+  const s = el.todoTools;
+  s.addEventListener('scroll', updateToolsArrows, { passive: true });
+  s.addEventListener('wheel', toolsWheel, { passive: false });
+  s.addEventListener('pointerdown', toolsDragStart);
+  s.addEventListener('pointermove', toolsDragMove);
+  s.addEventListener('pointerup', toolsDragEnd);
+  s.addEventListener('pointercancel', toolsDragEnd);
+  // 창 폭이 바뀌거나, 칩이 늘고 줄거나, 글꼴이 늦게 와서 칩 폭이 바뀔 때
+  if ('ResizeObserver' in window) { const ro = new ResizeObserver(updateToolsArrows); ro.observe(s); ro.observe(el.catRow); }
+  updateToolsArrows();
 }
 
 /* ───────── 묶어 보기 ───────── */
