@@ -171,7 +171,9 @@ export function placeItem(key, id, prevId, nextId) {
   it.c = c; it.t = Math.max(now(), it.t + 1);
   d.items.sort(byOrder); touch(key);
 }
-export function moveItem(fromKey, id, toKey, order) {  // 다른 날로 옮긴다. { from: 지운 항목, to: 새 항목 }을 돌려준다
+// 다른 날로 옮긴다. { from: 지운 항목, to: 새 항목 }을 돌려준다. 날을 옮기는 곳(지난 할 일의 '오늘로'와 '모두 오늘로')은 모두 이 함수를 쓴다.
+// 새 항목이 이어 가는 것은 글과 분류(g)다. 할 일에 저장하는 것이 늘면 여기에 함께 더한다
+export function moveItem(fromKey, id, toKey, order) {
   const from = removeItem(fromKey, id); if (!from) return null;
   return { from, to: addItem(toKey, from.text, order, from.g) };
 }

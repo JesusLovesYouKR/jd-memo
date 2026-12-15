@@ -37,7 +37,7 @@ export const TEXT = Object.freeze({
   cats: {
     all: '전체',
     none: '카테고리 없음',
-    manage: '카테고리 고치기',
+    manage: '카테고리 수정',
     make: '카테고리 만들기',  // 분류가 하나도 없을 때 도구 줄에 보이는 칩
     newChip: '새 카테고리',   // 할 일을 고칠 때 그 자리에서 분류를 만드는 칩
     newName: '새 카테고리 이름',
@@ -140,7 +140,7 @@ export const TEXT = Object.freeze({
     catsView: '보는 방법',
     catsFlat: '한 목록으로',
     catsGroup: '카테고리별로 묶기',
-    catsOpen: '카테고리 고치기',
+    catsOpen: '카테고리 수정',
     story: '예수님 인형 이야기',
     storyHint: '일상의 모든 순간, 예수님과 함께. 인형을 톡톡톡 세 번 눌러도 열려요.',
     storyOpen: '이야기 보기',

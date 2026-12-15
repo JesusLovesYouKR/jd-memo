@@ -84,7 +84,9 @@ async function axe(page, sel, name) {
     await page.click('[data-act="cat-close"]'); await page.waitForTimeout(150);
     await page.click('#set-btn'); await page.waitForTimeout(100);
     s = await page.evaluate(() => [...document.querySelectorAll('#pop h3')].map((x) => x.textContent));
-    check("설정 창에 '할 일 분류'가 있다", s.includes('할 일 카테고리'), s.join(', '));
+    check("설정 창에 '할 일 카테고리'가 있다", s.includes('할 일 카테고리'), s.join(', '));
+    s = await page.evaluate(() => [document.querySelector('#pop [data-act="cat-open"]'), ...document.querySelectorAll('#cat-row .more')].filter(Boolean).map((b) => b.textContent.trim() || b.getAttribute('aria-label')));
+    check("카테고리 장을 여는 버튼은 '카테고리 수정'이라고 쓴다(2026-12-15 의견)", s.length >= 1 && s.every((x) => x === '카테고리 수정'), JSON.stringify(s));
 
     // 분류 장에서 만들기
     await page.click('#pop [data-act="cat-open"]'); await page.waitForTimeout(150);
@@ -190,6 +192,22 @@ async function axe(page, sel, name) {
     await page.click('#remind [data-act="remind-today"]'); await page.waitForTimeout(200);
     items = await today(page);
     check("'오늘로' 옮겨도 분류가 따라간다", items.some((i) => i.text === '어제 못 한 회사 일' && i.g === cats[0]), JSON.stringify(items.map((i) => [i.text, i.g || ''])));
+    // '모두 오늘로'(2026-12-15.1에 고친 오류: 여기서는 분류가 빠졌다). 지금 남아 있는 분류 둘로 본다
+    const live = await page.evaluate(() => window.__jdm.store.plan.cats.map((c) => c.id));
+    await page.evaluate((cs) => { const j = window.__jdm, f = j.fn, k = f.addDays(j.ui.today, -1), k2 = f.addDays(j.ui.today, -2);
+      f.addItem(k, '어제 못 한 일 가', null, cs[0]); f.addItem(k2, '그제 못 한 일 나', null, cs[1]); f.addItem(k, '어제 못 한 일 다'); f.render(); }, live);
+    await page.waitForTimeout(700);  // 앞의 알림 장이 닫히기를 기다린다
+    await page.click('#carry-btn'); await page.waitForTimeout(300);  // 할 일 탭의 '지난 할 일' 버튼으로 연다
+    await page.click('#remind [data-act="remind-all"]'); await page.waitForTimeout(250);
+    items = await today(page);
+    const gOf = (t) => (items.find((i) => i.text === t) || {}).g || '';
+    check("'모두 오늘로' 옮겨도 할 일마다 분류가 따라간다(분류 없는 것은 없는 채로)", live.length >= 2 && gOf('어제 못 한 일 가') === live[0] && gOf('그제 못 한 일 나') === live[1] && items.some((i) => i.text === '어제 못 한 일 다' && !i.g), JSON.stringify(items.map((i) => [i.text, i.g || ''])));
+    s = await page.evaluate(() => [...document.querySelectorAll('#todo-list .row')].filter((r) => /못 한 일 [가나]/.test(r.textContent)).map((r) => r.dataset.color || ''));
+    check("'모두 오늘로' 옮긴 줄이 분류 색을 띤다", s.length === 2 && s.every(Boolean), JSON.stringify(s));
+    await page.click('#toast-act'); await page.waitForTimeout(200);
+    s = await page.evaluate((cs) => { const j = window.__jdm, f = j.fn, y = (j.store.days[f.addDays(j.ui.today, -1)] || { items: [] }).items, y2 = (j.store.days[f.addDays(j.ui.today, -2)] || { items: [] }).items;
+      return { a: (y.find((i) => i.text === '어제 못 한 일 가') || {}).g, b: (y2.find((i) => i.text === '그제 못 한 일 나') || {}).g, left: (j.store.days[j.ui.today].items).filter((i) => /못 한 일 [가나다]/.test(i.text)).length }; }, live);
+    check("'모두 오늘로'를 되돌리면 제 날로 분류째 돌아간다", s.a === live[0] && s.b === live[1] && s.left === 0, JSON.stringify(s));
 
     // 백업 파일
     const [dl] = await Promise.all([page.waitForEvent('download'), (async () => { await page.click('#set-btn'); await page.click('#pop [data-act="backup-save"]'); })()]);

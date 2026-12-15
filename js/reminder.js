@@ -14,7 +14,7 @@ import { EVT, emit } from './hub.js';
 import { el, h, icon, isTyping, focusInput, setBehind } from './dom.js';
 import { paintRow, catTagEl } from './cats.js';
 import { now, fmtDay } from './dates.js';
-import { overdueItems, roomIn, setState, moveItem, addItem, removeItem, restoreItem } from './store.js';
+import { overdueItems, roomIn, setState, moveItem, removeItem, restoreItem } from './store.js';
 import { prefs, savePrefs, ui } from './state.js';
 import { showToast } from './toast.js';
 
@@ -107,7 +107,8 @@ export function carryAllToToday() {
   const all = overdueItems(ui.today); if (!all.length) return;
   const to = ui.today, list = all.slice(0, roomIn(to)), moved = []; let order = now();
   if (!list.length) { showToast(TEXT.todo.full(LIMITS.itemsPerDay)); return; }
-  for (const [day, it] of list) { removeItem(day, it.id); moved.push([day, it, addItem(to, it.text, order++).id]); }
+  // 옮기기는 store.js의 moveItem 한 곳에서만 한다. 예전에는 여기서 따로 지우고 새로 적어 분류(g)가 빠졌다(2026-12-15.1에 고침)
+  for (const [day, it] of list) { const m = moveItem(day, it.id, to, order++); if (m) moved.push([day, m.from, m.to.id]); }
   emit(EVT.RENDER);
   showToast(TEXT.todo.carried(list.length), {
     label: TEXT.undo,
