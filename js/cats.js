@@ -62,6 +62,8 @@ export function renderCatRow() {
   }
   const f = filterCat();
   el.catRow.replaceChildren(chipEl('', TEXT.cats.all, '', f === '', 'cat-filter'),
+    // '전체' 옆의 묶어 보기 버튼. ＋ 버튼과 같은 크기의 그림 버튼이라 줄이 길어지지 않는다(2026-12-18.4)
+    h('button', { type: 'button', class: 'cat grp-toggle', 'data-act': 'group-toggle', 'aria-pressed': String(!!prefs.groupView), 'aria-label': TEXT.cats.groupToggle, title: TEXT.cats.groupToggle }, icon('#i-group')),
     ...store.plan.cats.map((c) => chipEl(c.id, c.name, c.color, f === c.id, 'cat-filter')),
     h('button', { type: 'button', class: 'cat more', 'data-act': 'cat-open', 'aria-label': TEXT.cats.manage, title: TEXT.cats.manage }, icon('#i-plus')));
   updateToolsArrows();
@@ -230,6 +232,13 @@ export function toggleFold(g) {
 }
 export function unfold(g) { if (folded(g)) { prefs.fold = prefs.fold.filter((x) => x !== foldKey(g)); savePrefs(); } }
 // 설정 창의 '한 목록으로 / 분류별로 묶기'
+// 칩 줄의 묶어 보기 버튼. 켤 때 칩으로 거르는 중이었으면 거르기를 풀어 묶인 목록이 바로 보이게 한다
+export function toggleGroupView() {
+  const on = !prefs.groupView;
+  if (on) ui.cat = '';
+  setGroupView(on);
+  const b = el.catRow.querySelector('.grp-toggle'); if (b) b.focus({ preventScroll: true });
+}
 export function setGroupView(on) {
   prefs.groupView = on; savePrefs();
   for (const b of el.pop.querySelectorAll('[data-act="group-view"]')) b.setAttribute('aria-checked', String((b.dataset.on === '1') === on));

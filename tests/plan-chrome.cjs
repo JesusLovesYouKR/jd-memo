@@ -103,7 +103,7 @@ async function axe(page, sel, name) {
     // Esc는 위에서부터 하나씩 닫는다: 알림 띠 → 쓰던 칸에서 나오기 → 장
     for (let i = 0; i < 4 && await page.evaluate(() => !document.getElementById('cat-sheet').hidden); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); }
     s = await page.evaluate(() => ({ open: !document.getElementById('cat-sheet').hidden, focus: document.activeElement.className, chips: [...document.querySelectorAll('#cat-row .cat')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')) }));
-    check('Esc로 닫으면 칩 줄이 생기고 ＋ 칩으로 돌아온다(전체가 눌린 채)', !s.open && /more/.test(s.focus) && s.chips.join() === '전체*,업무,팔로우온,개인,', JSON.stringify(s));
+    check('Esc로 닫으면 칩 줄이 생기고 ＋ 칩으로 돌아온다(전체가 눌린 채)', !s.open && /more/.test(s.focus) && s.chips.join() === '전체*,,업무,팔로우온,개인,', JSON.stringify(s));
     const stored = await page.evaluate(([d, p]) => ({ data: localStorage.getItem(d), plan: JSON.parse(localStorage.getItem(p) || 'null') }), [DATA, PLAN]);
     check('분류는 할 일과 다른 키(jdm:plan:v1:)에 저장된다', stored.plan && stored.plan.cats.length === 3 && !/"plan"|"cats"/.test(stored.data), stored.data.slice(0, 80));
 
@@ -495,6 +495,26 @@ async function axe(page, sel, name) {
     await page.fill('#cat-input', '공부'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
     c = await page.evaluate(() => ({ cats: window.__jdm.store.plan.cats.map((x) => x.name + ':' + x.color).join(), next: document.getElementById('cat-new-color').dataset.color, open: !document.getElementById('cat-new-chart').hidden }));
     check('고른 색으로 새 카테고리가 생기고, 다음 칸은 다시 아직 안 쓴 첫 색으로 돌아온다', c.cats === '업무:blue,공부:cobalt' && c.next === 'orange' && !c.open, JSON.stringify(c));
+    // 칩 줄의 묶어 보기 버튼(2026-12-18.4)
+    for (let i = 0; i < 4 && await page.evaluate(() => !document.getElementById('cat-sheet').hidden); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); }
+    await page.evaluate(() => { const j = window.__jdm, f = j.fn, k = j.ui.today, cs = j.store.plan.cats; f.addItem(k, '보고서', null, cs[0].id); f.addItem(k, '단어 외우기', null, cs[1].id); f.render(); });
+    await page.waitForTimeout(150);
+    const tg = () => page.evaluate(() => { const b = document.querySelector('#cat-row .grp-toggle'), more = document.querySelector('#cat-row .cat.more'), r = b.getBoundingClientRect(), m = more.getBoundingClientRect();
+      return { prev: b.previousElementSibling.textContent, pressed: b.getAttribute('aria-pressed'), label: b.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height), mw: Math.round(m.width), mh: Math.round(m.height),
+        grp: document.querySelectorAll('#todo-list .grp').length, pref: window.__jdm.prefs.groupView, focus: document.activeElement.classList.contains('grp-toggle') }; });
+    let t = await tg();
+    check("칩 줄의 '전체' 바로 옆에 묶어 보기 버튼이 있고, ＋ 버튼과 같은 크기다", t.prev === '전체' && t.label === '카테고리별로 묶어 보기' && t.w === t.mw && t.h === t.mh && t.pressed === 'false' && t.grp === 0, JSON.stringify(t));
+    await page.click('#cat-row [data-g="' + (await page.evaluate(() => window.__jdm.store.plan.cats[1].id)) + '"]'); await page.waitForTimeout(100);  // 칩으로 거르는 중에 켠다
+    await page.click('#cat-row .grp-toggle'); await page.waitForTimeout(150);
+    t = await tg();
+    check('누르면 카테고리별로 묶이고(거르던 칩은 풀린다) 버튼이 눌린 채가 되며 커서가 남는다', t.pressed === 'true' && t.pref === true && t.grp >= 2 && t.focus && (await page.evaluate(() => window.__jdm.ui.cat)) === '', JSON.stringify(t));
+    await page.click('#set-btn'); await page.waitForTimeout(200);
+    const radio = await page.evaluate(() => { const b = document.querySelector('#pop [data-act="group-view"][aria-checked="true"]'); return b ? b.dataset.on : null; });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    check("설정 창의 '카테고리별로 묶기'도 같이 켜져 있다", radio === '1', String(radio));
+    await page.click('#cat-row .grp-toggle'); await page.waitForTimeout(150);
+    t = await tg();
+    check('다시 누르면 한 목록으로 돌아간다', t.pressed === 'false' && t.pref === false && t.grp === 0, JSON.stringify(t));
     await ctx.close();
   }
 

@@ -437,8 +437,9 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .cat-dot { flex: none; width: var(--cat-dot); height: var(--cat-dot); border-radius: 50%; background: var(--c); }
 .cat[aria-pressed="true"] { border-style: dashed; border-color: var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 14%, var(--paper)); }
 .cat.all[aria-pressed="true"] { color: var(--accent); }
-.cat.more { padding: 0 8px; color: var(--ink-soft); }
-.cat.more svg { width: 14px; height: 14px; }
+.cat.more, .cat.grp-toggle { padding: 0 8px; color: var(--ink-soft); }
+.cat.more svg, .cat.grp-toggle svg { width: 14px; height: 14px; }
+.cat.grp-toggle[aria-pressed="true"] { color: var(--accent); }  /* 묶어 보는 중: '전체'를 고른 것처럼 강조색 점선 */
 .row[data-color] .chk::before { border-color: var(--c); border-width: var(--cat-ring); }
 /* 분류 이름표: 할 일 글 끝에 붙는다. 전체를 한 목록으로 볼 때만 있다(js/cats.js의 catTagEl) */
 .cat-tag {

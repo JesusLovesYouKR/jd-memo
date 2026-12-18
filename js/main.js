@@ -27,7 +27,7 @@ import { applyArt, drawIcon, showVerse } from './art.js';
 import { tapDoll, tapLamb, openStory, closeStory } from './story.js';
 import { render, setTab, gotoDay, shiftMonth, setTheme, tick } from './nav.js';
 import { onKey } from './keys.js';
-import { setFilter, toggleFold, setGroupView, pickItemCat, startNewCat, openCats, closeCats, addCatFromInput, toggleCatChart, pickCatColor, pickNewColor, deleteCat, initCats, scrollTools, initToolsScroll, openGrpAdder } from './cats.js';
+import { setFilter, toggleFold, setGroupView, pickItemCat, startNewCat, openCats, closeCats, addCatFromInput, toggleCatChart, pickCatColor, pickNewColor, deleteCat, initCats, scrollTools, initToolsScroll, openGrpAdder, toggleGroupView } from './cats.js';
 import { applyRoutines, openRoutine, closeRoutine, saveRoutine, addExample, editRoutine, cancelRoutineEdit, deleteRoutine, toggleDay, pickRoutineCat, initRoutine } from './routine.js';
 import { initReorder } from './reorder.js';
 import { renderPin, onPin, closeFloat, initDesktop, requestClaudeInstall, fitAppWindowOnce, hideWindow, closeWindow } from './pin.js';
@@ -60,6 +60,7 @@ app.addEventListener('click', (e) => {
     case 'tools-scroll': scrollTools(Number(t.dataset.dir) || 1); break;
     case 'grp-fold': toggleFold(t.dataset.g); break;
     case 'grp-add': openGrpAdder(t.dataset.g); break;
+    case 'group-toggle': toggleGroupView(); break;
     case 'item-cat': if (li) pickItemCat(li, t.dataset.g); break;
     case 'item-cat-new': if (li) startNewCat(li, () => finishEdit(true)); break;
     case 'cat-open': closePop(); openCats(); break;
