@@ -450,14 +450,16 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 /* 묶음 제목의 ＋: 이름 바로 뒤에 붙는다. 누르면 그 묶음 끝에 더하기 칸이 열린다(js/cats.js의 '묶어 볼 때 그 자리에서 더하기') */
 .grp-add {
   flex: none; display: grid; place-items: center; width: var(--grp-add-size); height: var(--grp-add-size); margin: 0 0 calc(3px - (var(--grp-add-size) - 20px) / 2);
-  border-radius: 50%; color: var(--c, var(--ink-soft)); opacity: .8;
+  margin-left: -6px; border-radius: 50%; color: var(--c, var(--ink-soft)); opacity: .8;
 }
-.grp-add svg { width: 13px; height: 13px; padding: 2px; box-sizing: content-box; border-radius: 50%; border: 1.4px solid currentColor; }
-.grp-add:hover { opacity: 1; background: color-mix(in srgb, var(--c, var(--ink-soft)) 12%, transparent); }
+/* 보이는 ＋는 제목 글자보다 작게(--grp-add-mark, 테두리까지). 누르는 자리(--grp-add-size)는 그대로 넓다 */
+.grp-add svg { width: calc(var(--grp-add-mark) - 4px); height: calc(var(--grp-add-mark) - 4px); padding: 1px; box-sizing: content-box; border-radius: 50%; border: 1px solid currentColor; }
+.grp-add:hover { opacity: 1; }
+.grp-add:hover svg { background: color-mix(in srgb, var(--c, var(--ink-soft)) 14%, transparent); }
 /* 더하기 칸: 할 일 줄과 같은 자리에 동그라미 대신 ＋, 고치는 칸과 같은 모양의 입력 칸 */
 .grp-adder { list-style: none; display: grid; grid-template-columns: 34px 1fr; align-items: center; min-height: var(--row-h); border-bottom: 1.5px dashed var(--line); }
 .grp-adder-mark { display: grid; place-items: center; color: var(--c, var(--ink-soft)); }
-.grp-adder-mark svg { width: 15px; height: 15px; }
+.grp-adder-mark svg { width: var(--grp-add-mark); height: var(--grp-add-mark); }
 .grp-adder[data-color] .grp-input { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
 
 /* ── 매일 할 일(js/routine.js) ──
