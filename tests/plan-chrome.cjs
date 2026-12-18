@@ -183,6 +183,43 @@ async function axe(page, sel, name) {
     s = await page.evaluate(() => ({ grp: document.querySelectorAll('#todo-list .grp').length, rows: document.querySelectorAll('#todo-list .row').length, cat: window.__jdm.ui.cat }));
     check('다시 열어도 묶어 보기와 접은 것이 남고, 칩은 전체로 돌아온다', s.grp === 2 && s.rows === 2 && s.cat === '', JSON.stringify(s));
     await page.click(`.grp-btn[data-g="${cats[0]}"]`); await page.waitForTimeout(100);
+    // 묶음 제목의 ＋로 그 자리에서 더하기(2026-12-18.1)
+    s = await page.evaluate(() => [...document.querySelectorAll('#todo-list .grp')].map((g) => [...g.children].map((c) => c.className).join('|')));
+    check('묶음 제목마다 이름 바로 뒤에 ＋가 있다', s.length === 2 && s.every((x) => x === 'grp-btn|grp-add|grp-rest'), JSON.stringify(s));
+    await page.click(`.grp-btn[data-g="${cats[0]}"]`); await page.waitForTimeout(100);  // 접어 둔 묶음에서도 열리는지 본다
+    await page.click(`.grp-add[data-g="${cats[0]}"]`); await page.waitForTimeout(200);
+    const adderState = () => page.evaluate(() => { const a = document.activeElement, li = document.querySelector('.grp-adder'), prev = li && li.previousElementSibling, next = li && li.nextElementSibling;
+      return { focus: a.classList.contains('grp-input'), ph: a.placeholder || '', val: a.value, open: !!li, g: li ? li.dataset.g : null, prev: prev ? (prev.querySelector('.txt') || prev).textContent.trim().split(',')[0] : '', next: next ? next.className : '', exp: document.querySelector('.grp-btn').getAttribute('aria-expanded') }; });
+    s = await adderState();
+    check('＋를 누르면 접힌 묶음도 펴지고, 그 묶음 끝에 적는 칸이 열려 커서가 간다', s.focus && s.open && s.g === cats[0] && s.exp === 'true' && s.ph === '회사 할 일을 적어 보세요' && s.next === 'grp', JSON.stringify(s));
+    await page.keyboard.type('회의록 정리'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+    items = await today(page); s = await adderState();
+    check('Enter를 누르면 그 카테고리의 할 일이 되어 칸 바로 위에 들어가고, 칸은 비운 채 열려 있다', items.some((i) => i.text === '회의록 정리' && i.g === cats[0]) && s.focus && s.val === '' && /회의록 정리/.test(s.prev), JSON.stringify({ s, items: items.map((i) => [i.text, i.g || '']) }));
+    await page.keyboard.type('다시 그려도'); await page.evaluate(() => window.__jdm.fn.render()); await page.waitForTimeout(100);
+    s = await adderState();
+    check('적는 중에 목록을 다시 그려도 칸과 적던 글과 커서가 남는다', s.focus && s.val === '다시 그려도', JSON.stringify(s));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    items = await today(page);
+    s = await page.evaluate(() => ({ open: !!document.querySelector('.grp-adder'), focus: document.activeElement.className, g: document.activeElement.dataset.g }));
+    check('Esc를 누르면 적던 글을 버리고 닫히며 커서는 그 ＋로 돌아간다', !s.open && s.focus === 'grp-add' && s.g === cats[0] && !items.some((i) => i.text === '다시 그려도'), JSON.stringify(s));
+    await page.click('.grp-add[data-g=""]'); await page.waitForTimeout(200);
+    s = await adderState();
+    check("'카테고리 없음' 묶음의 ＋는 카테고리 없이 더하는 칸을 연다", s.focus && s.g === '' && s.ph === '할 일을 적어 보세요', JSON.stringify(s));
+    await page.keyboard.type('우유 사기');
+    await page.click('#todo-prog'); await page.waitForTimeout(250);
+    items = await today(page);
+    s = await page.evaluate(() => !!document.querySelector('.grp-adder'));
+    check('칸 밖을 누르면 적어 둔 글을 더하고 닫힌다', !s && items.some((i) => i.text === '우유 사기' && !i.g), JSON.stringify(items.map((i) => [i.text, i.g || ''])));
+    await page.click(`.grp-add[data-g="${cats[0]}"]`); await page.waitForTimeout(200);
+    await page.keyboard.type('이어서 쓰던 글');
+    await page.click('.grp-add[data-g=""]'); await page.waitForTimeout(250);
+    items = await today(page); s = await adderState();
+    check('적던 중에 다른 묶음의 ＋를 누르면, 적던 글은 원래 카테고리로 들어가고 새 칸이 열린다', items.some((i) => i.text === '이어서 쓰던 글' && i.g === cats[0]) && s.focus && s.g === '', JSON.stringify({ s, items: items.map((i) => [i.text, i.g || '']) }));
+    await page.screenshot({ path: `${OUT}/cats-group-add.png` });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    await page.evaluate(async () => { const S = await import('./js/store.js'), j = window.__jdm, k = j.ui.today;
+      for (const it of [...j.store.days[k].items]) if (['회의록 정리', '우유 사기', '이어서 쓰던 글'].includes(it.text)) S.removeItem(k, it.id);
+      j.fn.render(); });
 
     // 지난 할 일 알림의 색
     await page.evaluate((g) => { const j = window.__jdm, f = j.fn, k = f.addDays(j.ui.today, -1); f.addItem(k, '어제 못 한 회사 일', null, g); j.prefs.remindedOn = ''; j.ui.remindChecked = ''; f.maybeRemind(); }, cats[0]);

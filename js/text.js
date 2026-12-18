@@ -54,6 +54,10 @@ export const TEXT = Object.freeze({
     same: '같은 이름의 카테고리가 있어요',
     empty: '아직 만든 카테고리가 없어요',
     groupCount: (done, total) => `${done}/${total}`,
+    addTo: (name) => `${name}에 할 일 더하기`,   // 묶어 볼 때 묶음 제목의 ＋
+    addToNone: '카테고리 없이 할 일 더하기',
+    adderLabel: (name) => `${name}에 더할 할 일`,  // ＋를 누르면 묶음 끝에 열리는 칸(화면 읽기 프로그램용 이름)
+    adderLabelNone: '카테고리 없이 더할 할 일',
     fold: (name) => `${name} 접기`,
     unfold: (name) => `${name} 펴기`,
   },

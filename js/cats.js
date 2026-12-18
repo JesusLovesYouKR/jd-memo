@@ -10,7 +10,7 @@ import { FEATURES, LIMITS, CAT_COLORS, ITEM_STATE, TOOLS_SCROLL } from './config
 import { TEXT } from './text.js';
 import { EVT, emit } from './hub.js';
 import { el, h, icon, setBehind } from './dom.js';
-import { store, catOf, addCat, setCat, removeCat, restoreCat, findItem, setItemCat } from './store.js';
+import { store, catOf, addCat, setCat, removeCat, restoreCat, findItem, setItemCat, addItem, roomIn } from './store.js';
 import { prefs, savePrefs, ui } from './state.js';
 import { showToast } from './toast.js';
 import { reducedMotion } from './device.js';
@@ -149,13 +149,78 @@ export function groupedRows(items, rowEl) {
     const its = items.filter((it) => catKey(it) === g); if (!its.length) continue;
     const c = catOf(g), name = c ? c.name : TEXT.cats.none, open = !folded(g);
     const done = its.filter((it) => it.state === ITEM_STATE.DONE).length;
+    // 제목 줄: [● 이름](접고 펴기) [＋](그 자리에서 더하기) [0/2 ⌄](접고 펴기를 마우스로도 누르게. Tab과 화면 읽기에서는 빼고 앞 버튼이 수를 읽어 준다)
     out.push(h('li', { class: 'grp', 'data-color': c ? c.color : null },
       h('button', { type: 'button', class: 'grp-btn', 'data-act': 'grp-fold', 'data-g': g, 'aria-expanded': String(open), 'aria-label': `${open ? TEXT.cats.fold(name) : TEXT.cats.unfold(name)}, ${TEXT.cats.groupCount(done, its.length)}` },
-        c ? h('span', { class: 'cat-dot', 'aria-hidden': 'true' }) : null, h('span', { text: name }),
-        h('span', { class: 'grp-n', 'aria-hidden': 'true', text: TEXT.cats.groupCount(done, its.length) }), icon('#i-down'))));
-    if (open) out.push(...its.map(rowEl));
+        c ? h('span', { class: 'cat-dot', 'aria-hidden': 'true' }) : null, h('span', { text: name })),
+      FEATURES.groupAdd ? grpAddBtn(g, c) : null,
+      h('span', { class: 'grp-rest', 'data-act': 'grp-fold', 'data-g': g, 'aria-hidden': 'true' },
+        h('span', { class: 'grp-n', text: TEXT.cats.groupCount(done, its.length) }), icon('#i-down'))));
+    if (open) { out.push(...its.map(rowEl)); if (ui.grpAdd === g) out.push(grpAdderEl(g, c)); }
   }
   return out;
+}
+
+/* ───────── 묶어 볼 때 그 자리에서 더하기(2026-12-18.1) ─────────
+   묶음 제목의 ＋를 누르면 그 묶음 끝에 적는 칸이 열린다. Enter를 누르면 그 분류의 할 일이 되고, 칸은 열린 채 남아 이어서 적을 수 있다.
+   Esc를 누르면 적던 글을 버리고 닫는다. 칸 밖을 누르면 닫히는데, 적어 둔 글이 있으면 더하고 닫는다.
+   '카테고리 없음' 묶음의 ＋는 분류 없이 더한다. 열린 묶음은 ui.grpAdd(분류 id, 분류 없음은 '', 닫혔으면 null),
+   적던 글은 ui.grpAddText에 둔다. 목록을 다시 그려도 칸과 글과 커서가 그대로 돌아오게 하려는 것이다(js/todo.js의 renderTodo) */
+const keepFocus = (e) => e.preventDefault();  // ＋를 눌러도 지금 적던 칸에서 커서가 빠지지 않게. 빠지면 그 칸이 먼저 닫혀 다시 그려지고, 누른 ＋가 사라진다
+function grpAddBtn(g, c) {
+  const label = c ? TEXT.cats.addTo(c.name) : TEXT.cats.addToNone;
+  const b = h('button', { type: 'button', class: 'grp-add', 'data-act': 'grp-add', 'data-g': g, 'aria-label': label, title: label }, icon('#i-plus'));
+  b.addEventListener('pointerdown', keepFocus); b.addEventListener('mousedown', keepFocus);
+  return b;
+}
+function grpAdderEl(g, c) {
+  const inp = h('input', {
+    class: 'txt-edit grp-input', type: 'text', maxlength: String(LIMITS.itemText), autocomplete: 'off', enterkeyhint: 'enter',
+    placeholder: c ? TEXT.todo.placeholderIn(c.name) : TEXT.todo.placeholder, 'aria-label': c ? TEXT.cats.adderLabel(c.name) : TEXT.cats.adderLabelNone,
+  });
+  inp.value = ui.grpAddText || '';
+  inp.addEventListener('input', () => { ui.grpAddText = inp.value; });
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); commitGrpAdd(true); }  // 한글을 조합하는 중의 Enter는 넘긴다
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeGrpAdder(); }
+  });
+  // 칸 밖을 누르면 닫는다. 다시 그리느라 빠진 칸(새 칸이 커서를 받는다)이나 커서가 돌아온 칸은 그냥 둔다
+  inp.addEventListener('blur', () => setTimeout(() => { if (inp.isConnected && inp.ownerDocument.activeElement !== inp) commitGrpAdd(false); }, 0));
+  return h('li', { class: 'grp-adder', 'data-g': g, 'data-color': c ? c.color : null }, h('span', { class: 'grp-adder-mark', 'aria-hidden': 'true' }, icon('#i-plus')), inp);
+}
+// ＋를 눌렀다. 다른 묶음의 칸이 열려 있었으면 적던 글을 그 분류로 더하고 닫은 뒤 연다
+export function openGrpAdder(g) {
+  if (ui.grpAdd != null && ui.grpAdd !== g) commitGrpAdd(false);
+  if (ui.grpAdd !== g) { ui.grpAdd = g; ui.grpAddText = ''; }
+  unfold(g); emit(EVT.RENDER); focusGrpAdder();
+}
+// 적은 글을 그 분류의 할 일로 더한다. keep이면 칸을 열어 둔다(Enter), 아니면 닫는다(칸 밖을 눌렀을 때)
+export function commitGrpAdd(keep) {
+  const g = ui.grpAdd; if (g == null) return;
+  const inp = el.list.querySelector('.grp-input'), v = (inp ? inp.value : ui.grpAddText || '').trim();
+  let added = null;
+  if (v) {
+    if (!roomIn(ui.day)) { showToast(TEXT.todo.full(LIMITS.itemsPerDay)); if (keep) return; }  // 가득 찬 날. Enter면 적던 글을 칸에 그대로 둔다
+    else { added = addItem(ui.day, v.slice(0, LIMITS.itemText), null, g); ui.grpAddText = ''; }
+  } else if (keep) return;  // 빈 칸의 Enter는 아무것도 하지 않는다
+  if (!keep) { ui.grpAdd = null; ui.grpAddText = ''; }
+  emit(EVT.RENDER);
+  const li = added && el.list.querySelector(`.row[data-id="${CSS.escape(added.id)}"]`);
+  if (li) li.classList.add('in');
+  if (keep) focusGrpAdder();
+}
+export function closeGrpAdder() {
+  if (ui.grpAdd == null) return;
+  const g = ui.grpAdd; ui.grpAdd = null; ui.grpAddText = '';
+  emit(EVT.RENDER);
+  const b = el.list.querySelector(`.grp-add[data-g="${CSS.escape(g)}"]`); if (b) b.focus({ preventScroll: true });
+}
+// 열린 칸에 커서를 두고, 칸이 목록의 보이는 곳 안에 오게 민다(js/todo.js의 renderTodo가 다시 그린 뒤에도 부른다)
+export function focusGrpAdder() {
+  const inp = el.list.querySelector('.grp-input'); if (!inp) return;
+  inp.focus({ preventScroll: true }); const n = inp.value.length; inp.setSelectionRange(n, n);
+  const r = inp.closest('.grp-adder').getBoundingClientRect(), b = el.list.getBoundingClientRect();
+  if (r.bottom > b.bottom) el.list.scrollTop += r.bottom - b.bottom; else if (r.top < b.top) el.list.scrollTop -= b.top - r.top;
 }
 export function toggleFold(g) {
   const k = foldKey(g);

@@ -46,6 +46,8 @@ export const ui = {
   cat: '',                         // 할 일 탭에서 칩으로 거르는 분류 id. ''이면 전체. 저장하지 않아 다시 열면 전체로 보인다
   sheet: null,                     // 종이를 덮고 열려 있는 장: 'routine'(매일 할 일) 또는 'cats'(분류). 없으면 null
   rtEdit: null,                    // 매일 할 일 장에서 고치는 중인 매일 할 일의 id
+  grpAdd: null,                    // 묶어 볼 때 ＋로 더하기 칸을 연 묶음의 분류 id(분류 없음은 ''). 닫혔으면 null(js/cats.js)
+  grpAddText: '',                  // 그 칸에 적던 글. 목록을 다시 그려도 남게 여기 둔다
 };
 
 // env: 어디에서 열렸는지. 시작할 때 pin.js와 main.js가 채운다

@@ -435,15 +435,30 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 /* 할 일을 고치는 동안 입력 칸 아래에 분류 칩이 나온다 */
 .row .edit-cats { grid-column: 2 / -1; margin: -2px 0 0; padding: 0 0 8px; }
 /* 분류별로 묶어 보기(설정 창). 묶음 제목을 누르면 접고 편다 */
-.grp { list-style: none; }
-.grp-btn {
-  display: flex; align-items: center; gap: 7px; width: 100%; padding: 10px 4px 3px; text-align: left;
+.grp { list-style: none; display: flex; align-items: flex-end; }
+.grp-btn, .grp-rest {
+  display: flex; align-items: center; gap: 7px; padding: 10px 4px 3px; text-align: left;
   font-family: var(--font-display); font-size: var(--text-ui); color: var(--ink-soft);
 }
-.grp-btn:hover { color: var(--ink); }
-.grp-n { margin-left: auto; font-size: var(--text-small); font-variant-numeric: tabular-nums; }
-.grp-btn svg { width: 14px; height: 14px; transition: transform .15s; }
-.grp-btn[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.grp-btn { flex: 0 1 auto; min-width: 0; }
+.grp-btn > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp-rest { flex: 1 0 auto; justify-content: flex-end; cursor: pointer; }
+.grp-btn:hover, .grp-btn:hover ~ .grp-rest, .grp-rest:hover { color: var(--ink); }
+.grp-n { font-size: var(--text-small); font-variant-numeric: tabular-nums; }
+.grp-rest svg { width: 14px; height: 14px; transition: transform .15s; }
+.grp-btn[aria-expanded="false"] ~ .grp-rest svg { transform: rotate(-90deg); }
+/* 묶음 제목의 ＋: 이름 바로 뒤에 붙는다. 누르면 그 묶음 끝에 더하기 칸이 열린다(js/cats.js의 '묶어 볼 때 그 자리에서 더하기') */
+.grp-add {
+  flex: none; display: grid; place-items: center; width: var(--grp-add-size); height: var(--grp-add-size); margin: 0 0 calc(3px - (var(--grp-add-size) - 20px) / 2);
+  border-radius: 50%; color: var(--c, var(--ink-soft)); opacity: .8;
+}
+.grp-add svg { width: 13px; height: 13px; padding: 2px; box-sizing: content-box; border-radius: 50%; border: 1.4px solid currentColor; }
+.grp-add:hover { opacity: 1; background: color-mix(in srgb, var(--c, var(--ink-soft)) 12%, transparent); }
+/* 더하기 칸: 할 일 줄과 같은 자리에 동그라미 대신 ＋, 고치는 칸과 같은 모양의 입력 칸 */
+.grp-adder { list-style: none; display: grid; grid-template-columns: 34px 1fr; align-items: center; min-height: var(--row-h); border-bottom: 1.5px dashed var(--line); }
+.grp-adder-mark { display: grid; place-items: center; color: var(--c, var(--ink-soft)); }
+.grp-adder-mark svg { width: 15px; height: 15px; }
+.grp-adder[data-color] .grp-input { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
 
 /* ── 매일 할 일(js/routine.js) ──
    할 일 탭의 진행 표시 끝에 여는 버튼이 있다. 매일 할 일에서 온 할 일은 글 끝에 작은 ↻ 표시가 붙는다 */

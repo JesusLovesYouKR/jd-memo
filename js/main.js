@@ -27,7 +27,7 @@ import { applyArt, drawIcon, showVerse } from './art.js';
 import { tapDoll, tapLamb, openStory, closeStory } from './story.js';
 import { render, setTab, gotoDay, shiftMonth, setTheme, tick } from './nav.js';
 import { onKey } from './keys.js';
-import { setFilter, toggleFold, setGroupView, pickItemCat, startNewCat, openCats, closeCats, addCatFromInput, nextCatColor, deleteCat, initCats, scrollTools, initToolsScroll } from './cats.js';
+import { setFilter, toggleFold, setGroupView, pickItemCat, startNewCat, openCats, closeCats, addCatFromInput, nextCatColor, deleteCat, initCats, scrollTools, initToolsScroll, openGrpAdder } from './cats.js';
 import { applyRoutines, openRoutine, closeRoutine, saveRoutine, addExample, editRoutine, cancelRoutineEdit, deleteRoutine, toggleDay, pickRoutineCat, initRoutine } from './routine.js';
 import { initReorder } from './reorder.js';
 import { renderPin, onPin, closeFloat, initDesktop, requestClaudeInstall, fitAppWindowOnce, hideWindow, closeWindow } from './pin.js';
@@ -59,6 +59,7 @@ app.addEventListener('click', (e) => {
     case 'cat-filter': setFilter(t.dataset.g); break;
     case 'tools-scroll': scrollTools(Number(t.dataset.dir) || 1); break;
     case 'grp-fold': toggleFold(t.dataset.g); break;
+    case 'grp-add': openGrpAdder(t.dataset.g); break;
     case 'item-cat': if (li) pickItemCat(li, t.dataset.g); break;
     case 'item-cat-new': if (li) startNewCat(li, () => finishEdit(true)); break;
     case 'cat-open': closePop(); openCats(); break;
@@ -183,7 +184,7 @@ if (softKeyboard()) {  // 화면 자판을 쓰는 휴대폰과 태블릿
     desk.classList.toggle('kb-up', fullH - lastH >= KEYBOARD.minHeight);
     const a = typingIn(); if (!a || turned) return;
     if (grew >= KEYBOARD.minHeight) { a.blur(); return; }
-    const row = grew < 0 && a.closest('.row');
+    const row = grew < 0 && a.closest('.row, .grp-adder');  // 자판에 가린 줄(고치는 줄, 묶음 끝의 더하기 칸)을 보이게 민다
     if (row) { const r = row.getBoundingClientRect(), b = el.list.getBoundingClientRect(); if (r.bottom > b.bottom) el.list.scrollTop += r.bottom - b.bottom; else if (r.top < b.top) el.list.scrollTop -= b.top - r.top; }
   });
   // 앱을 떠날 때도 커서를 뺀다. 돌아왔을 때 자판이 먼저 올라와 화면을 가리지 않게

@@ -8,7 +8,7 @@ import { EVT, emit } from './hub.js';
 import { app, el, h, icon, focusInput, markToday } from './dom.js';
 import { fmtDay } from './dates.js';
 import { itemsOf, listOrder, findItem, countState, roomIn, overdueItems, addItem, setState, setText, removeItem, restoreItem, isRoutineItem, catOf } from './store.js';
-import { shown, grouping, filterCat, catKey, paintRow, catTagEl, groupedRows, renderCatRow, editCatsEl, unfold } from './cats.js';
+import { shown, grouping, filterCat, catKey, paintRow, catTagEl, groupedRows, renderCatRow, editCatsEl, unfold, focusGrpAdder } from './cats.js';
 import { askToKeep } from './persist.js';
 import { prefs, ui, env } from './state.js';
 import { reducedMotion } from './device.js';
@@ -58,11 +58,13 @@ export function renderTodo() {
   const active = el.list.ownerDocument.activeElement, f = el.list.contains(active) ? active : null;
   const fid = f && f.closest('.row') ? f.closest('.row').dataset.id : '', fcls = f ? f.classList[0] : '';
   const fgrp = f && f.classList.contains('grp-btn') ? f.dataset.g : null;
+  const fadd = !!(f && f.classList.contains('grp-input'));  // 묶음 끝의 더하기 칸에서 적던 중(js/cats.js)
   const top = el.list.scrollTop, items = listOrder(visibleItems());
   el.list.replaceChildren(...(grouping() ? groupedRows(items, rowEl) : items.map(rowEl)));
   el.list.scrollTop = top;
   if (fid) { const r = rowOf(fid), b = r && (r.querySelector('.' + fcls) || r.querySelector('.chk')); if (b) b.focus({ preventScroll: true }); }
   if (fgrp != null) { const b = el.list.querySelector(`.grp-btn[data-g="${CSS.escape(fgrp)}"]`); if (b) b.focus({ preventScroll: true }); }
+  if (fadd) focusGrpAdder();
   renderTodoMeta();
 }
 // 다시 그리되, 자리를 옮긴 줄은 원래 자리에서 새 자리로 미끄러지게 한다(움직임 줄이기를 켠 기기에서는 바로 옮긴다).
