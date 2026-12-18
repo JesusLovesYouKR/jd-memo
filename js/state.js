@@ -47,7 +47,9 @@ export const ui = {
   sheet: null,                     // 종이를 덮고 열려 있는 장: 'routine'(매일 할 일) 또는 'cats'(분류). 없으면 null
   rtEdit: null,                    // 매일 할 일 장에서 고치는 중인 매일 할 일의 id
   grpAdd: null,                    // 묶어 볼 때 ＋로 더하기 칸을 연 묶음의 분류 id(분류 없음은 ''). 닫혔으면 null(js/cats.js)
-  grpAddText: '',                  // 그 칸에 적던 글. 목록을 다시 그려도 남게 여기 둔다
+  grpAddText: '',
+  catChart: null,                  // 카테고리 장에서 컬러차트가 열린 곳: 분류 id, 새 카테고리 칸이면 'new', 닫혔으면 null(js/cats.js)
+  newCatColor: '',                 // 새 카테고리에 고른 색. ''이면 아직 쓰지 않은 첫 색                  // 그 칸에 적던 글. 목록을 다시 그려도 남게 여기 둔다
 };
 
 // env: 어디에서 열렸는지. 시작할 때 pin.js와 main.js가 채운다

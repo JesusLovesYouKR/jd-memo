@@ -149,14 +149,27 @@ async function axe(page, sel, name) {
     // 분류 장에서 이름, 색, 지우기
     await page.click('#cat-row .more'); await page.waitForTimeout(150);
     await page.fill('#cat-list .cat-item:nth-child(1) .cat-name', '회사'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    // 컬러차트(2026-12-18.3): 색 동그라미를 누르면 그 줄 아래에 차트가 열린다
+    await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(120);
+    const chartState = () => page.evaluate(() => { const li = document.querySelector('#cat-list .cat-item:nth-child(1)'), ch = li.querySelector('.cat-chart'), sw = ch ? [...ch.querySelectorAll('.cat-chart-sw')] : [];
+      const on = sw.find((b) => b.getAttribute('aria-checked') === 'true');
+      return { n: sw.length, taken: sw.filter((b) => b.disabled).map((b) => b.dataset.color).sort().join(), cur: on ? on.dataset.color : '', exp: li.querySelector('.cat-swatch').getAttribute('aria-expanded'),
+        focus: document.activeElement.className, name: window.__jdm.store.plan.cats[0].name, color: window.__jdm.store.plan.cats[0].color, sheet: !document.getElementById('cat-sheet').hidden }; });
+    s = await chartState();
+    check('이름을 그 자리에서 고치고, 색 동그라미를 누르면 그 줄 아래에 스물네 색의 컬러차트가 열린다(지금 색에 표시, 커서도 차트로)', s.n === 24 && s.cur === 'blue' && s.exp === 'true' && s.focus === 'cat-chart-sw' && s.name === '회사', JSON.stringify(s));
+    check('다른 카테고리가 쓰는 색은 흐리게 두고 누를 수 없다', s.taken === 'green,orange', JSON.stringify(s));
+    await page.click('#cat-list .cat-chart-sw[data-color="orange"]', { force: true }); await page.waitForTimeout(100);
+    s = await chartState();
+    check('쓰는 색을 눌러도 바뀌지 않고 차트는 열려 있다', s.color === 'blue' && s.n === 24, JSON.stringify(s));
+    await page.click('#cat-list .cat-chart-sw[data-color="violet"]'); await page.waitForTimeout(150);
+    s = await chartState();
+    check('차트에서 색을 누르면 바로 그 색이 되고 차트는 닫히며 커서는 색 동그라미로 돌아간다', s.color === 'violet' && s.n === 0 && s.exp === 'false' && s.focus === 'cat-swatch', JSON.stringify(s));
+    s = await page.evaluate((g) => [...document.querySelectorAll('#todo-list .row')].filter((r) => r.dataset.color).map((r) => r.dataset.color).join(), cats[0]);
+    check('고른 색이 할 일 줄에도 바로 든다', s.includes('violet'), s);
     await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(100);
-    s = await page.evaluate(() => window.__jdm.store.plan.cats[0]);
-    await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(80);
-    await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(80);
-    const cycled = await page.evaluate(() => window.__jdm.store.plan.cats.map((c) => c.color));
-    await page.evaluate(async () => { const S = await import('./js/store.js'); S.setCat(window.__jdm.store.plan.cats[0].id, { color: 'violet' }); });
-    check('색 동그라미를 거듭 눌러도 다른 분류가 쓰는 색으로는 바뀌지 않는다', new Set(cycled).size === 3, JSON.stringify(cycled));
-    check('이름을 그 자리에서 고치고, 색 동그라미를 누르면 다른 분류가 쓰지 않는 다음 색이 된다', s.name === '회사' && s.color === 'violet', JSON.stringify(s));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    s = await chartState();
+    check('Esc를 누르면 차트만 닫히고 카테고리 장은 남는다', s.n === 0 && s.sheet && s.focus === 'cat-swatch', JSON.stringify(s));
     await page.fill('#cat-list .cat-item:nth-child(2) .cat-name', '회사'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
     check('다른 분류와 같은 이름으로는 바꾸지 않는다', (await page.evaluate(() => window.__jdm.store.plan.cats[1].name)) === '팔로우온');
     await page.click('#cat-list .cat-item:nth-child(3) [data-act="cat-del"]'); await page.waitForTimeout(150);
@@ -472,6 +485,16 @@ async function axe(page, sel, name) {
     await page.goto(server.url); await boot(page);
     const s = await page.evaluate(() => [document.getElementById('tools-prev').hidden, document.getElementById('tools-next').hidden].join());
     check('도구 줄이 넘치지 않으면 화살표가 없다', s === 'true,true', s);
+    // 새 카테고리를 만들기 전에 색 고르기(2026-12-18.3)
+    await page.click('#cat-row .more'); await page.waitForTimeout(150);
+    let n = await page.evaluate(() => ({ col: document.getElementById('cat-new-color').dataset.color, shown: !document.getElementById('cat-new-color').hidden }));
+    await page.click('#cat-new-color'); await page.waitForTimeout(120);
+    let c = await page.evaluate(() => { const sw = [...document.querySelectorAll('#cat-new-chart .cat-chart-sw')]; return { n: sw.length, taken: sw.filter((b) => b.disabled).map((b) => b.dataset.color).join(), open: !document.getElementById('cat-new-chart').hidden }; });
+    check('새 카테고리 칸 앞의 색 동그라미는 받을 색(아직 안 쓴 첫 색)을 보여 주고, 누르면 컬러차트가 열린다', n.shown && n.col === 'orange' && c.open && c.n === 24 && c.taken === 'blue', JSON.stringify({ n, c }));
+    await page.click('#cat-new-chart .cat-chart-sw[data-color="cobalt"]'); await page.waitForTimeout(100);
+    await page.fill('#cat-input', '공부'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+    c = await page.evaluate(() => ({ cats: window.__jdm.store.plan.cats.map((x) => x.name + ':' + x.color).join(), next: document.getElementById('cat-new-color').dataset.color, open: !document.getElementById('cat-new-chart').hidden }));
+    check('고른 색으로 새 카테고리가 생기고, 다음 칸은 다시 아직 안 쓴 첫 색으로 돌아온다', c.cats === '업무:blue,공부:cobalt' && c.next === 'orange' && !c.open, JSON.stringify(c));
     await ctx.close();
   }
 

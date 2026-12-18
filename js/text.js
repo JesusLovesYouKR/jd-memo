@@ -44,7 +44,15 @@ export const TEXT = Object.freeze({
     tagLabel: ', 카테고리 ',   // 할 일 글 끝의 분류 이름표 앞에 화면 읽기 프로그램만 읽는 말
     rowLabel: '카테고리로 보기',
     pickLabel: (text) => `${text}의 카테고리`,
-    colorLabel: (name) => `${name} 색 바꾸기`,
+    colorLabel: (name) => `${name} 색 고르기`,   // 카테고리 장의 색 동그라미. 누르면 컬러차트가 열린다
+    newColorLabel: '새 카테고리의 색 고르기',
+    chartLabel: (name) => `${name}의 색`,           // 컬러차트(화면 읽기 프로그램용 이름)
+    newChartLabel: '새 카테고리의 색',
+    colorTaken: (color) => `${color}, 다른 카테고리가 쓰는 색`,
+    // 색 이름(js/config.js의 CAT_COLORS). 컬러차트의 칸에 마우스를 올리면 보이고 화면 읽기 프로그램이 읽는다
+    colorNames: { blue: '하늘색', orange: '주황', green: '연두', violet: '보라', rose: '분홍', teal: '청록', brown: '갈색', olive: '올리브',
+      grape: '자주', indigo: '남보라', emerald: '초록', wine: '와인색', slate: '회청색', salmon: '다홍', khaki: '카키', plum: '자두색',
+      mauve: '모브', moss: '이끼색', cherry: '체리', lavender: '라벤더', honey: '꿀색', forest: '진초록', sage: '세이지', cobalt: '파랑' },
     nameLabel: (name) => `${name} 이름`,
     deleteLabel: (name) => `${name} 카테고리 지우기`,
     count: (n) => `${n}개`,

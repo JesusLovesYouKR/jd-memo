@@ -27,7 +27,7 @@ import { applyArt, drawIcon, showVerse } from './art.js';
 import { tapDoll, tapLamb, openStory, closeStory } from './story.js';
 import { render, setTab, gotoDay, shiftMonth, setTheme, tick } from './nav.js';
 import { onKey } from './keys.js';
-import { setFilter, toggleFold, setGroupView, pickItemCat, startNewCat, openCats, closeCats, addCatFromInput, nextCatColor, deleteCat, initCats, scrollTools, initToolsScroll, openGrpAdder } from './cats.js';
+import { setFilter, toggleFold, setGroupView, pickItemCat, startNewCat, openCats, closeCats, addCatFromInput, toggleCatChart, pickCatColor, pickNewColor, deleteCat, initCats, scrollTools, initToolsScroll, openGrpAdder } from './cats.js';
 import { applyRoutines, openRoutine, closeRoutine, saveRoutine, addExample, editRoutine, cancelRoutineEdit, deleteRoutine, toggleDay, pickRoutineCat, initRoutine } from './routine.js';
 import { initReorder } from './reorder.js';
 import { renderPin, onPin, closeFloat, initDesktop, requestClaudeInstall, fitAppWindowOnce, hideWindow, closeWindow } from './pin.js';
@@ -65,7 +65,10 @@ app.addEventListener('click', (e) => {
     case 'cat-open': closePop(); openCats(); break;
     case 'cat-close': closeCats(true); break;
     case 'cat-add': addCatFromInput(); break;
-    case 'cat-color': nextCatColor(t.closest('.cat-item')); break;
+    case 'cat-color': toggleCatChart(t.closest('.cat-item').dataset.id); break;
+    case 'cat-color-new': toggleCatChart('new'); break;
+    case 'cat-pick': pickCatColor(t); break;
+    case 'cat-pick-new': pickNewColor(t); break;
     case 'cat-del': deleteCat(t.closest('.cat-item')); break;
     case 'group-view': setGroupView(t.dataset.on === '1'); break;
     // 매일 할 일(routine.js)

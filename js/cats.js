@@ -6,7 +6,7 @@
 //   묶어 보기   설정 창에서 '분류별로 묶기'를 고르면(prefs.groupView) 전체를 볼 때 분류마다 제목을 달아 나눠 보인다. 제목을 누르면 접고 편다
 //   분류 장     ＋나 설정 창의 '카테고리 수정'으로 연다. 이름은 그 자리에서 고치고, 색 동그라미를 누르면 다음 색으로 바뀐다
 
-import { FEATURES, LIMITS, CAT_COLORS, ITEM_STATE, TOOLS_SCROLL } from './config.js';
+import { FEATURES, LIMITS, CAT_COLORS, CAT_CHART, ITEM_STATE, TOOLS_SCROLL } from './config.js';
 import { TEXT } from './text.js';
 import { EVT, emit } from './hub.js';
 import { el, h, icon, setBehind } from './dom.js';
@@ -300,7 +300,7 @@ export function closeCats(refocus) {
   if (ui.sheet !== 'cats') return;
   const a = el.catSheet.ownerDocument.activeElement;
   if (a && a.classList && a.classList.contains('cat-name')) a.blur();  // 고치던 이름을 저장한다
-  ui.sheet = null;
+  ui.sheet = null; ui.catChart = null;
   el.catSheet.hidden = true; setBehind(ui.reminder);
   emit(EVT.RENDER);
   if (refocus) { const b = el.catRow.hidden ? el.input : el.catRow.querySelector('.more, .new'); if (b) b.focus(); }
@@ -316,36 +316,95 @@ function catItemEl(c) {
     if (!v || store.plan.cats.some((x) => x.id !== c.id && x.name === v)) { if (v) showToast(TEXT.cats.same); name.value = cur.name; return; }
     setCat(c.id, { name: v }); name.value = v; name.setAttribute('aria-label', TEXT.cats.nameLabel(v));
   });
+  const open = ui.catChart === c.id, chartId = 'cat-chart-' + c.id;
   return h('li', { class: 'cat-item', 'data-id': c.id, 'data-color': c.color },
-    h('button', { type: 'button', class: 'cat-swatch', 'data-act': 'cat-color', 'aria-label': TEXT.cats.colorLabel(c.name), title: TEXT.cats.colorLabel(c.name) }),
+    h('button', { type: 'button', class: 'cat-swatch', 'data-act': 'cat-color', 'aria-expanded': String(open), 'aria-controls': chartId, 'aria-label': TEXT.cats.colorLabel(c.name), title: TEXT.cats.colorLabel(c.name) }),
     name,
-    h('button', { type: 'button', class: 'ico del', 'data-act': 'cat-del', 'aria-label': TEXT.cats.deleteLabel(c.name) }, icon('#i-x')));
+    h('button', { type: 'button', class: 'ico del', 'data-act': 'cat-del', 'aria-label': TEXT.cats.deleteLabel(c.name) }, icon('#i-x')),
+    open ? chartEl(c.color, c.id, TEXT.cats.chartLabel(c.name), 'cat-pick', chartId) : null);
+}
+
+/* ───────── 컬러차트(2026-12-18.3) ─────────
+   카테고리 장의 색 동그라미를 누르면 그 줄 아래에 스물네 색의 차트가 열리고, 누른 색이 바로 그 카테고리의 색이 된다.
+   새 카테고리를 적는 칸 앞에도 색 동그라미가 있어, 만들기 전에 색을 고를 수 있다(고르지 않으면 아직 쓰지 않은 첫 색).
+   카테고리끼리 색이 겹치지 않게, 다른 카테고리가 쓰는 색은 흐리게 두고 누를 수 없다. 한 번에 차트 하나만 열린다(ui.catChart) */
+function chartEl(cur, owner, label, act, id) {
+  const used = new Set(store.plan.cats.filter((x) => x.id !== owner).map((x) => x.color));
+  return h('div', { class: 'cat-chart', id, role: 'radiogroup', 'aria-label': label },
+    ...CAT_CHART.filter((x) => CAT_COLORS.includes(x)).map((col) => {
+      const name = TEXT.cats.colorNames[col] || col, taken = used.has(col);
+      return h('button', { type: 'button', class: 'cat-chart-sw', role: 'radio', 'data-act': act, 'data-color': col, 'aria-checked': String(col === cur),
+        disabled: taken, 'aria-label': taken ? TEXT.cats.colorTaken(name) : name, title: taken ? TEXT.cats.colorTaken(name) : name });
+    }));
+}
+// 새 카테고리가 받을 색: 고른 색이 아직 비어 있으면 그 색, 아니면 아직 쓰지 않은 첫 색
+function newCatColor() {
+  const used = new Set(store.plan.cats.map((x) => x.color)), want = ui.newCatColor;
+  return (CAT_COLORS.includes(want) && !used.has(want) && want) || CAT_COLORS.find((x) => !used.has(x)) || CAT_COLORS[0];
+}
+function renderNewChart() {
+  const col = newCatColor(), open = ui.catChart === 'new';
+  el.catNewColor.dataset.color = col;
+  el.catNewColor.setAttribute('aria-expanded', String(open));
+  el.catNewColor.hidden = store.plan.cats.length >= LIMITS.cats;
+  el.catNewChart.hidden = !open;
+  el.catNewChart.replaceChildren(...(open ? chartEl(col, null, '', 'cat-pick-new', '').children : []));
+}
+// 이름 칸에 커서가 있으면 먼저 빼서 고친 이름을 저장한다. 그대로 두면 장을 다시 그리지 않는다(renderCatSheet).
+// 사파리는 버튼을 눌러도 커서를 옮기지 않아서, 이름을 고치다 색 동그라미를 누르면 커서가 이름 칸에 남는다
+function leaveName() {
+  const a = el.catSheet.ownerDocument.activeElement;
+  if (a && a.classList && a.classList.contains('cat-name') && el.catList.contains(a)) a.blur();
+}
+// 색 동그라미를 눌렀다. 같은 것을 다시 누르면 닫는다. key: 분류 id 또는 'new'
+export function toggleCatChart(key) {
+  leaveName();
+  ui.catChart = ui.catChart === key ? null : key;
+  renderCatSheet();
+  const chart = key === 'new' ? el.catNewChart : el.catList.querySelector(`.cat-item[data-id="${CSS.escape(key)}"] .cat-chart`);
+  const back = key === 'new' ? el.catNewColor : el.catList.querySelector(`.cat-item[data-id="${CSS.escape(key)}"] .cat-swatch`);
+  const b = ui.catChart === key && chart && !chart.hidden ? chart.querySelector('[aria-checked="true"]') || chart.querySelector('.cat-chart-sw:not(:disabled)') : back;
+  if (b) b.focus({ preventScroll: false });
+}
+export function closeCatChart() {
+  const key = ui.catChart; if (key == null) return;
+  leaveName(); ui.catChart = null; renderCatSheet();
+  const back = key === 'new' ? el.catNewColor : el.catList.querySelector(`.cat-item[data-id="${CSS.escape(key)}"] .cat-swatch`);
+  if (back) back.focus();
+}
+// 차트에서 색을 골랐다. 그 카테고리의 색이 되고 차트는 닫힌다
+export function pickCatColor(btn) {
+  const li = btn.closest('.cat-item'), c = li && catOf(li.dataset.id), col = btn.dataset.color;
+  if (!c || btn.disabled || !CAT_COLORS.includes(col)) return;
+  leaveName();
+  if (col !== c.color) setCat(c.id, { color: col });
+  ui.catChart = null; renderCatSheet(); emit(EVT.RENDER);
+  const back = el.catList.querySelector(`.cat-item[data-id="${CSS.escape(c.id)}"] .cat-swatch`); if (back) back.focus();
+}
+export function pickNewColor(btn) {
+  if (btn.disabled || !CAT_COLORS.includes(btn.dataset.color)) return;
+  ui.newCatColor = btn.dataset.color; ui.catChart = null; renderCatSheet();
+  el.catInput.focus();
 }
 export function renderCatSheet() {
   if (ui.sheet !== 'cats') return;
   const a = el.catSheet.ownerDocument.activeElement;
   if (a && a.classList && a.classList.contains('cat-name') && el.catList.contains(a)) return;  // 이름을 고치는 중에는 칸을 새로 만들지 않는다(쓰던 글이 사라진다)
   const cats = store.plan.cats;
+  if (ui.catChart != null && ui.catChart !== 'new' && !catOf(ui.catChart)) ui.catChart = null;  // 차트를 연 카테고리가 지워졌다
   el.catList.replaceChildren(...(cats.length ? cats.map(catItemEl) : [h('li', { class: 'rt-ex-title cat-empty', text: TEXT.cats.empty })]));
+  renderNewChart();
 }
 export function addCatFromInput() {
   const v = el.catInput.value.trim().slice(0, LIMITS.catName);
   if (!v) { el.catInput.focus(); el.catInput.classList.remove('nudge'); void el.catInput.offsetWidth; el.catInput.classList.add('nudge'); return; }
   if (store.plan.cats.length >= LIMITS.cats) { showToast(TEXT.cats.full(LIMITS.cats)); return; }
   if (store.plan.cats.some((x) => x.name === v)) { showToast(TEXT.cats.same); el.catInput.focus(); return; }
-  const c = addCat(v); if (!c) return;
-  el.catInput.value = '';
+  const c = addCat(v, newCatColor()); if (!c) return;
+  el.catInput.value = ''; ui.newCatColor = ''; if (ui.catChart === 'new') ui.catChart = null;
   renderCatSheet(); emit(EVT.RENDER);
   el.catInput.focus();
   showToast(TEXT.cats.added(c.name));
-}
-// 분류 장의 색 동그라미. 다른 분류가 쓰지 않는 다음 색으로 바꾼다(모두 쓰고 있으면 그냥 다음 색)
-export function nextCatColor(li) {
-  const c = catOf(li.dataset.id); if (!c) return;
-  const used = new Set(store.plan.cats.filter((x) => x.id !== c.id).map((x) => x.color)), at = CAT_COLORS.indexOf(c.color);
-  const order = CAT_COLORS.map((_, k) => CAT_COLORS[(at + 1 + k) % CAT_COLORS.length]);
-  const color = order.find((x) => !used.has(x) && x !== c.color) || order[0];
-  setCat(c.id, { color }); li.dataset.color = color;
 }
 export function deleteCat(li) {
   const items = [...el.catList.querySelectorAll('.cat-item')], at = items.indexOf(li);

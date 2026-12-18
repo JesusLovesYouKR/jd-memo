@@ -369,6 +369,22 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 [data-color="teal"] { --c: var(--cat-teal); }
 [data-color="brown"] { --c: var(--cat-brown); }
 [data-color="olive"] { --c: var(--cat-olive); }
+[data-color="grape"] { --c: var(--cat-grape); }
+[data-color="indigo"] { --c: var(--cat-indigo); }
+[data-color="emerald"] { --c: var(--cat-emerald); }
+[data-color="wine"] { --c: var(--cat-wine); }
+[data-color="slate"] { --c: var(--cat-slate); }
+[data-color="salmon"] { --c: var(--cat-salmon); }
+[data-color="khaki"] { --c: var(--cat-khaki); }
+[data-color="plum"] { --c: var(--cat-plum); }
+[data-color="mauve"] { --c: var(--cat-mauve); }
+[data-color="moss"] { --c: var(--cat-moss); }
+[data-color="cherry"] { --c: var(--cat-cherry); }
+[data-color="lavender"] { --c: var(--cat-lavender); }
+[data-color="honey"] { --c: var(--cat-honey); }
+[data-color="forest"] { --c: var(--cat-forest); }
+[data-color="sage"] { --c: var(--cat-sage); }
+[data-color="cobalt"] { --c: var(--cat-cobalt); }
 /* 고칠 때의 칩과 매일 할 일 장의 칩은 넘치면 다음 줄로 내려 모두 보인다(고르는 동안만 보이는 줄이다) */
 .cats { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cat-gap); margin: var(--cat-gap) 0 0; padding: 1px 0 2px; }
 /* 도구 줄은 한 줄을 지키고 옆으로 민다. 넘친 쪽 끝에 화살표가 뜬다(js/cats.js의 '도구 줄이 넘칠 때') */
@@ -495,6 +511,19 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .cat-item { display: flex; align-items: center; gap: 6px; min-height: var(--row-h); border-bottom: 1.5px dashed var(--line); }
 .cat-swatch { flex: none; width: var(--ico-h); height: var(--ico-h); display: grid; place-items: center; border-radius: 50%; }
 .cat-swatch::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px color-mix(in srgb, var(--c) 40%, transparent); }
+.cat-swatch[aria-expanded="true"]::before { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--c); }
+/* 컬러차트(js/cats.js의 '컬러차트'): 색 동그라미를 누르면 그 줄 아래(새 카테고리는 입력 칸 위)에 열린다. 다른 카테고리가 쓰는 색은 흐리게, 누를 수 없다 */
+.cat-item { flex-wrap: wrap; }
+.cat-chart { flex: 1 0 100%; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 2px 2px 10px; }
+.cat-chart[hidden] { display: none; }
+.cat-chart-sw { justify-self: center; width: 100%; max-width: var(--cat-chart-sw); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; }
+.cat-chart-sw::before { content: ""; width: 74%; height: 74%; border-radius: 50%; background: var(--c); }
+.cat-chart-sw:hover::before { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px color-mix(in srgb, var(--c) 45%, transparent); }
+.cat-chart-sw[aria-checked="true"]::before { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--c); }
+.cat-chart-sw:disabled { cursor: default; }
+.cat-chart-sw:disabled::before { opacity: .22; box-shadow: none; }
+.sheet-foot .cat-chart { padding: 0 4px 8px; }
+.sheet-foot .add .cat-swatch { width: var(--btn-h); height: var(--btn-h); }
 .cat-name {
   flex: 1; min-width: 0; height: calc(var(--row-h) - 8px); padding: 0 8px; border-radius: 9px; border: 1.3px solid transparent; background: transparent;
   font-size: var(--text-edit); color: var(--ink); outline: none;

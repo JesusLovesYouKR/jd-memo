@@ -12,7 +12,7 @@ import { closeReminder } from './reminder.js';
 import { closeStory } from './story.js';
 import { closePop } from './settings.js';
 import { closeRoutine } from './routine.js';
-import { closeCats } from './cats.js';
+import { closeCats, closeCatChart } from './cats.js';
 import { setTab, gotoDay } from './nav.js';
 import { moveByKey, cancelDrag } from './reorder.js';
 
@@ -28,6 +28,7 @@ export function onKey(e) {
     else if (ui.story) { closeStory(true); e.preventDefault(); }
     else if (tag === 'INPUT' && ui.sheet) t.blur();  // 장 안의 칸에서 쓰던 중이면 먼저 칸에서 나온다
     else if (ui.sheet === 'routine') { closeRoutine(true); e.preventDefault(); }
+    else if (ui.sheet === 'cats' && ui.catChart != null) { closeCatChart(); e.preventDefault(); }  // 컬러차트가 열려 있으면 그것부터
     else if (ui.sheet === 'cats') { closeCats(true); e.preventDefault(); }
     else if (ui.reminder) { closeReminder(true); e.preventDefault(); }
     else if (tag === 'INPUT' || tag === 'TEXTAREA') t.blur();

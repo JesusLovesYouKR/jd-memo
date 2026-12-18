@@ -448,7 +448,9 @@ try { if (window.__JDM_STANDALONE__ !== true && JSON.parse(localStorage.getItem(
       <p class="remind-hint">카테고리를 만들면 할 일 탭 위에 칩이 생겨요.<br>칩을 누르면 그 카테고리만 보이고, 할 일을 고칠 때 카테고리를 바꿀 수 있어요.</p>
       <ul class="sheet-body cat-list" id="cat-list" aria-label="카테고리 목록"></ul>
       <div class="sheet-foot">
+        <div class="cat-chart" id="cat-new-chart" role="radiogroup" aria-label="새 카테고리의 색" hidden></div>
         <div class="add">
+          <button type="button" class="cat-swatch" id="cat-new-color" data-act="cat-color-new" aria-expanded="false" aria-controls="cat-new-chart" aria-label="새 카테고리의 색 고르기" title="새 카테고리의 색 고르기"></button>
           <label class="sr" for="cat-input">새 카테고리 이름</label>
           <input id="cat-input" type="text" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="새 카테고리 이름(예: 업무)">
           <button type="button" class="btn" data-act="cat-add">추가</button>

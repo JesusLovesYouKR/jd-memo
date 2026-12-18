@@ -17,7 +17,7 @@ export const el = {
   rtBtn: $('rt-btn'), catRow: $('cat-row'), todoTools: $('todo-tools'), toolsSep: $('tools-sep'), toolsBox: $('tools-box'), toolsPrev: $('tools-prev'), toolsNext: $('tools-next'), emptySub: app.querySelector('#todo-empty .empty-sub'),
   // 매일 할 일 장, 분류 장
   rtSheet: $('rt-sheet'), rtBody: $('rt-body'), rtInput: $('rt-input'), rtSave: $('rt-save'), rtDays: $('rt-days'), rtCats: $('rt-cats'), rtEditing: $('rt-editing'),
-  catSheet: $('cat-sheet'), catList: $('cat-list'), catInput: $('cat-input'),
+  catSheet: $('cat-sheet'), catList: $('cat-list'), catInput: $('cat-input'), catNewColor: $('cat-new-color'), catNewChart: $('cat-new-chart'),
   // 달력 탭
   calTitle: $('cal-title'), calToday: $('cal-today'), calGrid: $('cal-grid'), sumDay: $('sum-day'), sumInfo: $('sum-info'),
   // 메모지 탭
