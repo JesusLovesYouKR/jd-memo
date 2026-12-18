@@ -515,6 +515,12 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .cat-swatch[aria-expanded="true"]::before { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--c); }
 /* 컬러차트(js/cats.js의 '컬러차트'): 색 동그라미를 누르면 그 줄 아래(새 카테고리는 입력 칸 위)에 열린다. 다른 카테고리가 쓰는 색은 흐리게, 누를 수 없다 */
 .cat-item { flex-wrap: wrap; }
+/* 순서 손잡이(js/cats.js의 '카테고리 순서 바꾸기'). 끄는 동안 화면이 같이 넘어가지 않게 touch-action을 막는다 */
+.cat-grip { flex: none; width: 22px; height: var(--ico-h); margin-right: -6px; display: grid; place-items: center; color: var(--ink-soft); opacity: .7; cursor: grab; touch-action: none; }
+.cat-grip svg { width: 15px; height: 15px; }
+.cat-grip:hover, .cat-grip:focus-visible { opacity: 1; color: var(--ink); }
+.cat-item.lifted { position: relative; z-index: 1; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, var(--paper)); box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 16%, transparent); }
+.cat-item.lifted .cat-grip { cursor: grabbing; opacity: 1; }
 .cat-chart { flex: 1 0 100%; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 2px 2px 10px; }
 .cat-chart[hidden] { display: none; }
 .cat-chart-sw { justify-self: center; width: 100%; max-width: var(--cat-chart-sw); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; }

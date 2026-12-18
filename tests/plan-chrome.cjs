@@ -170,6 +170,27 @@ async function axe(page, sel, name) {
     await page.keyboard.press('Escape'); await page.waitForTimeout(100);
     s = await chartState();
     check('Esc를 누르면 차트만 닫히고 카테고리 장은 남는다', s.n === 0 && s.sheet && s.focus === 'cat-swatch', JSON.stringify(s));
+    // 순서 바꾸기(2026-12-18.5): 카테고리 장에서만. 손잡이에서 ↑↓, 손잡이를 끌기
+    const order = () => page.evaluate(() => ({ store: window.__jdm.store.plan.cats.map((c) => c.name).join(), sheet: [...document.querySelectorAll('#cat-list .cat-item .cat-name')].map((i) => i.value).join(),
+      chips: [...document.querySelectorAll('#cat-row .cat[data-g]')].filter((b) => b.dataset.g).map((b) => b.textContent).join(), focus: document.activeElement.className + ':' + (document.activeElement.closest('.cat-item') || {}).dataset?.id }));
+    s = await page.evaluate(() => [...document.querySelectorAll('#cat-list .cat-item')].map((li) => li.firstElementChild.className + '|' + li.firstElementChild.getAttribute('aria-label')).join());
+    check('카테고리 장의 줄마다 맨 앞에 순서 손잡이가 있다', s === 'cat-grip|회사 순서 옮기기,cat-grip|팔로우온 순서 옮기기,cat-grip|개인 순서 옮기기', s);
+    const id2 = await page.evaluate(() => window.__jdm.store.plan.cats[1].id);
+    await page.focus('#cat-list .cat-item:nth-child(2) .cat-grip'); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(150);
+    s = await order();
+    check('손잡이에서 ↑를 누르면 한 칸 올라가고, 칩 줄 차례도 따라가며 커서는 그 손잡이에 남는다', s.store === '팔로우온,회사,개인' && s.sheet === s.store && s.chips === s.store && s.focus === 'cat-grip:' + id2, JSON.stringify(s));
+    await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150);
+    s = await order();
+    check('↓를 누르면 다시 내려간다', s.store === '회사,팔로우온,개인' && s.sheet === s.store, JSON.stringify(s));
+    const dragGrip = async (from, toY) => { const b = await page.locator(`#cat-list .cat-item:nth-child(${from}) .cat-grip`).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2, toY, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(200); };
+    let last = await page.locator('#cat-list .cat-item:nth-child(3)').boundingBox();
+    await dragGrip(1, last.y + last.height - 2);
+    s = await order();
+    check('손잡이를 끌어 맨 아래로 옮기면 그 차례가 된다', s.store === '팔로우온,개인,회사' && s.sheet === s.store && s.chips === s.store, JSON.stringify(s));
+    let first = await page.locator('#cat-list .cat-item:nth-child(1)').boundingBox();
+    await dragGrip(3, first.y + 2);
+    s = await order();
+    check('다시 맨 위로 끌어 올리면 처음 차례로 돌아온다', s.store === '회사,팔로우온,개인' && s.sheet === s.store, JSON.stringify(s));
     await page.fill('#cat-list .cat-item:nth-child(2) .cat-name', '회사'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
     check('다른 분류와 같은 이름으로는 바꾸지 않는다', (await page.evaluate(() => window.__jdm.store.plan.cats[1].name)) === '팔로우온');
     await page.click('#cat-list .cat-item:nth-child(3) [data-act="cat-del"]'); await page.waitForTimeout(150);
@@ -515,6 +536,20 @@ async function axe(page, sel, name) {
     await page.click('#cat-row .grp-toggle'); await page.waitForTimeout(150);
     t = await tg();
     check('다시 누르면 한 목록으로 돌아간다', t.pressed === 'false' && t.pref === false && t.grp === 0, JSON.stringify(t));
+    // 예전 판 창이 같이 열려 있을 때(2026-12-18.5): 그 창은 새 색(cobalt)을 모르므로 첫 색(blue)으로 바꿔 같은 시각으로 저장한다
+    const other = await ctx.newPage();
+    await other.goto(server.url + 'manifest.webmanifest');
+    await other.evaluate((key) => { const p = JSON.parse(localStorage.getItem(key)); const c = p.cats.find((x) => x.color === 'cobalt'); c.color = 'blue'; localStorage.setItem(key, JSON.stringify(p)); }, PLAN);
+    await page.waitForTimeout(900);
+    let o = await page.evaluate((key) => ({ mine: window.__jdm.store.plan.cats.map((c) => c.color).join(), stored: JSON.parse(localStorage.getItem(key)).cats.map((c) => c.color).join(), toast: document.getElementById('toast').textContent }), PLAN);
+    check('예전 판 창이 새 색을 첫 색으로 바꿔 저장해도, 이 창의 색이 남고 저장된 것도 다시 고른 색이 된다', o.mine === 'blue,cobalt' && o.stored === 'blue,cobalt', JSON.stringify(o));
+    check('예전 판 창이 열려 있다고 한 번 알린다', /예전 판이 열린 다른 창/.test(o.toast), o.toast);
+    // 다음 판에서 더할 색(이 판이 모르는 이름)도 바꾸지 않고 둔다
+    await other.evaluate((key) => { const p = JSON.parse(localStorage.getItem(key)); const c = p.cats[0]; c.color = 'neon'; c.t += 1000; localStorage.setItem(key, JSON.stringify(p)); }, PLAN);
+    await page.waitForTimeout(900);
+    o = await page.evaluate((key) => ({ mine: window.__jdm.store.plan.cats[0].color, stored: JSON.parse(localStorage.getItem(key)).cats[0].color, chip: document.querySelector('#cat-row .cat[data-g]:not([data-g=""])').dataset.color }), PLAN);
+    check('이 판이 모르는 색 이름은 그대로 두고, 화면에는 첫 색으로 칠한다', o.mine === 'neon' && o.stored === 'neon' && o.chip === 'blue', JSON.stringify(o));
+    await other.close();
     await ctx.close();
   }
 

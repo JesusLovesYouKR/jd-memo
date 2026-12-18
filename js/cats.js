@@ -10,7 +10,7 @@ import { FEATURES, LIMITS, CAT_COLORS, CAT_CHART, ITEM_STATE, TOOLS_SCROLL } fro
 import { TEXT } from './text.js';
 import { EVT, emit } from './hub.js';
 import { el, h, icon, setBehind } from './dom.js';
-import { store, catOf, addCat, setCat, removeCat, restoreCat, findItem, setItemCat, addItem, roomIn } from './store.js';
+import { store, catOf, catColor, addCat, setCat, setCatOrder, removeCat, restoreCat, findItem, setItemCat, addItem, roomIn } from './store.js';
 import { prefs, savePrefs, ui } from './state.js';
 import { showToast } from './toast.js';
 import { reducedMotion } from './device.js';
@@ -32,7 +32,7 @@ export const sectionOf = (it) => (grouping() ? catKey(it) : '');
 // 할 일 줄에 분류 색을 입힌다(css/app.css의 [data-color])
 export function paintRow(li, it) {
   const c = FEATURES.cats && it.g ? catOf(it.g) : null;
-  if (c) li.dataset.color = c.color; else delete li.dataset.color;
+  if (c) li.dataset.color = catColor(c); else delete li.dataset.color;
 }
 // 할 일 글 끝에 붙는 분류 이름표. 전체를 한 목록으로 볼 때만 붙인다(칩으로 거르거나 묶어 볼 때는 이름이 이미 보인다).
 // 색은 줄의 --c를 따른다. 화면 읽기 프로그램에는 '분류 업무'처럼 읽힌다
@@ -64,7 +64,7 @@ export function renderCatRow() {
   el.catRow.replaceChildren(chipEl('', TEXT.cats.all, '', f === '', 'cat-filter'),
     // '전체' 옆의 묶어 보기 버튼. ＋ 버튼과 같은 크기의 그림 버튼이라 줄이 길어지지 않는다(2026-12-18.4)
     h('button', { type: 'button', class: 'cat grp-toggle', 'data-act': 'group-toggle', 'aria-pressed': String(!!prefs.groupView), 'aria-label': TEXT.cats.groupToggle, title: TEXT.cats.groupToggle }, icon('#i-group')),
-    ...store.plan.cats.map((c) => chipEl(c.id, c.name, c.color, f === c.id, 'cat-filter')),
+    ...store.plan.cats.map((c) => chipEl(c.id, c.name, catColor(c), f === c.id, 'cat-filter')),
     h('button', { type: 'button', class: 'cat more', 'data-act': 'cat-open', 'aria-label': TEXT.cats.manage, title: TEXT.cats.manage }, icon('#i-plus')));
   updateToolsArrows();
 }
@@ -152,7 +152,7 @@ export function groupedRows(items, rowEl) {
     const c = catOf(g), name = c ? c.name : TEXT.cats.none, open = !folded(g);
     const done = its.filter((it) => it.state === ITEM_STATE.DONE).length;
     // 제목 줄: [● 이름](접고 펴기) [＋](그 자리에서 더하기) [0/2 ⌄](접고 펴기를 마우스로도 누르게. Tab과 화면 읽기에서는 빼고 앞 버튼이 수를 읽어 준다)
-    out.push(h('li', { class: 'grp', 'data-color': c ? c.color : null },
+    out.push(h('li', { class: 'grp', 'data-color': c ? catColor(c) : null },
       h('button', { type: 'button', class: 'grp-btn', 'data-act': 'grp-fold', 'data-g': g, 'aria-expanded': String(open), 'aria-label': `${open ? TEXT.cats.fold(name) : TEXT.cats.unfold(name)}, ${TEXT.cats.groupCount(done, its.length)}` },
         c ? h('span', { class: 'cat-dot', 'aria-hidden': 'true' }) : null, h('span', { text: name })),
       FEATURES.groupAdd ? grpAddBtn(g, c) : null,
@@ -188,7 +188,7 @@ function grpAdderEl(g, c) {
   });
   // 칸 밖을 누르면 닫는다. 다시 그리느라 빠진 칸(새 칸이 커서를 받는다)이나 커서가 돌아온 칸은 그냥 둔다
   inp.addEventListener('blur', () => setTimeout(() => { if (inp.isConnected && inp.ownerDocument.activeElement !== inp) commitGrpAdd(false); }, 0));
-  return h('li', { class: 'grp-adder', 'data-g': g, 'data-color': c ? c.color : null }, h('span', { class: 'grp-adder-mark', 'aria-hidden': 'true' }, icon('#i-plus')), inp);
+  return h('li', { class: 'grp-adder', 'data-g': g, 'data-color': c ? catColor(c) : null }, h('span', { class: 'grp-adder-mark', 'aria-hidden': 'true' }, icon('#i-plus')), inp);
 }
 // ＋를 눌렀다. 다른 묶음의 칸이 열려 있었으면 적던 글을 그 분류로 더하고 닫은 뒤 연다
 export function openGrpAdder(g) {
@@ -251,7 +251,7 @@ export function editCatsEl(it) {
   if (!FEATURES.cats) return null;
   const g = catKey(it), more = store.plan.cats.length < LIMITS.cats;
   const box = h('div', { class: 'cats edit-cats' + (catsOn() ? '' : ' lone'), role: 'group', 'aria-label': TEXT.cats.pickLabel(it.text) },
-    ...(catsOn() ? [chipEl('', TEXT.cats.none, '', g === '', 'item-cat'), ...store.plan.cats.map((c) => chipEl(c.id, c.name, c.color, g === c.id, 'item-cat'))] : []),
+    ...(catsOn() ? [chipEl('', TEXT.cats.none, '', g === '', 'item-cat'), ...store.plan.cats.map((c) => chipEl(c.id, c.name, catColor(c), g === c.id, 'item-cat'))] : []),
     more ? h('button', { type: 'button', class: 'cat new', 'data-act': 'item-cat-new' }, icon('#i-plus'), TEXT.cats.newChip) : null);
   const keep = (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); };  // 칩을 눌러도 고치는 칸의 커서를 지킨다. 새 분류 이름 칸은 커서를 받아야 한다
   box.addEventListener('pointerdown', keep);
@@ -326,11 +326,12 @@ function catItemEl(c) {
     setCat(c.id, { name: v }); name.value = v; name.setAttribute('aria-label', TEXT.cats.nameLabel(v));
   });
   const open = ui.catChart === c.id, chartId = 'cat-chart-' + c.id;
-  return h('li', { class: 'cat-item', 'data-id': c.id, 'data-color': c.color },
+  return h('li', { class: 'cat-item', 'data-id': c.id, 'data-color': catColor(c) },
+    h('button', { type: 'button', class: 'cat-grip', 'aria-label': TEXT.cats.moveLabel(c.name), title: TEXT.cats.moveHint }, icon('#i-grip')),
     h('button', { type: 'button', class: 'cat-swatch', 'data-act': 'cat-color', 'aria-expanded': String(open), 'aria-controls': chartId, 'aria-label': TEXT.cats.colorLabel(c.name), title: TEXT.cats.colorLabel(c.name) }),
     name,
     h('button', { type: 'button', class: 'ico del', 'data-act': 'cat-del', 'aria-label': TEXT.cats.deleteLabel(c.name) }, icon('#i-x')),
-    open ? chartEl(c.color, c.id, TEXT.cats.chartLabel(c.name), 'cat-pick', chartId) : null);
+    open ? chartEl(catColor(c), c.id, TEXT.cats.chartLabel(c.name), 'cat-pick', chartId) : null);
 }
 
 /* ───────── 컬러차트(2026-12-18.3) ─────────
@@ -338,7 +339,7 @@ function catItemEl(c) {
    새 카테고리를 적는 칸 앞에도 색 동그라미가 있어, 만들기 전에 색을 고를 수 있다(고르지 않으면 아직 쓰지 않은 첫 색).
    카테고리끼리 색이 겹치지 않게, 다른 카테고리가 쓰는 색은 흐리게 두고 누를 수 없다. 한 번에 차트 하나만 열린다(ui.catChart) */
 function chartEl(cur, owner, label, act, id) {
-  const used = new Set(store.plan.cats.filter((x) => x.id !== owner).map((x) => x.color));
+  const used = new Set(store.plan.cats.filter((x) => x.id !== owner).map(catColor));
   return h('div', { class: 'cat-chart', id, role: 'radiogroup', 'aria-label': label },
     ...CAT_CHART.filter((x) => CAT_COLORS.includes(x)).map((col) => {
       const name = TEXT.cats.colorNames[col] || col, taken = used.has(col);
@@ -348,7 +349,7 @@ function chartEl(cur, owner, label, act, id) {
 }
 // 새 카테고리가 받을 색: 고른 색이 아직 비어 있으면 그 색, 아니면 아직 쓰지 않은 첫 색
 function newCatColor() {
-  const used = new Set(store.plan.cats.map((x) => x.color)), want = ui.newCatColor;
+  const used = new Set(store.plan.cats.map(catColor)), want = ui.newCatColor;
   return (CAT_COLORS.includes(want) && !used.has(want) && want) || CAT_COLORS.find((x) => !used.has(x)) || CAT_COLORS[0];
 }
 function renderNewChart() {
@@ -386,7 +387,7 @@ export function pickCatColor(btn) {
   const li = btn.closest('.cat-item'), c = li && catOf(li.dataset.id), col = btn.dataset.color;
   if (!c || btn.disabled || !CAT_COLORS.includes(col)) return;
   leaveName();
-  if (col !== c.color) setCat(c.id, { color: col });
+  if (col !== c.color) setCat(c.id, { color: col });  // 이 판이 모르는 색이었으면(catColor로 첫 색에 칠해 보인다) 고른 색으로 바꾼다
   ui.catChart = null; renderCatSheet(); emit(EVT.RENDER);
   const back = el.catList.querySelector(`.cat-item[data-id="${CSS.escape(c.id)}"] .cat-swatch`); if (back) back.focus();
 }
@@ -396,7 +397,7 @@ export function pickNewColor(btn) {
   el.catInput.focus();
 }
 export function renderCatSheet() {
-  if (ui.sheet !== 'cats') return;
+  if (ui.sheet !== 'cats' || catDrag) return;  // 끄는 중에는 줄을 새로 만들지 않는다(놓을 때 다시 그린다)
   const a = el.catSheet.ownerDocument.activeElement;
   if (a && a.classList && a.classList.contains('cat-name') && el.catList.contains(a)) return;  // 이름을 고치는 중에는 칸을 새로 만들지 않는다(쓰던 글이 사라진다)
   const cats = store.plan.cats;
@@ -424,7 +425,56 @@ export function deleteCat(li) {
   showToast(TEXT.cats.deleted(c.name), { label: TEXT.undo, fn: () => { restoreCat(c); renderCatSheet(); emit(EVT.RENDER); } });
 }
 // 분류 장의 새 이름 칸에서 Enter
+/* ───────── 카테고리 순서 바꾸기(2026-12-18.5) ─────────
+   카테고리 장에서만 바꾼다. 줄 앞의 손잡이(⠿)를 위아래로 끌거나, 손잡이에 커서를 두고 ↑↓를 누른다.
+   바꾼 차례는 칩 줄, 묶어 볼 때의 묶음, 고칠 때의 칩, 매일 할 일 장의 칩에 모두 따른다(store.plan.cats의 c).
+   끄는 동안 이웃 줄을 옮겨 자리를 바꾼다. 끄는 줄 자신을 옮기면 붙잡은 손잡이를 놓쳐 버리기 때문이다 */
+let catDrag = null;  // { id, pid, moved }
+const midY = (li) => { const r = li.getBoundingClientRect(); return r.top + r.height / 2; };
+const catItems = () => [...el.catList.querySelectorAll('.cat-item')];
+function focusGrip(id) { const g = el.catList.querySelector(`.cat-item[data-id="${CSS.escape(id)}"] .cat-grip`); if (g) g.focus({ preventScroll: true }); }
+function onGripDown(e) {
+  const grip = e.target.closest && e.target.closest('.cat-grip');
+  if (!grip || e.button > 0 || catDrag) return;
+  e.preventDefault();
+  leaveName();
+  let li = grip.closest('.cat-item'); const id = li.dataset.id;
+  if (ui.catChart != null) { ui.catChart = null; renderCatSheet(); li = el.catList.querySelector(`.cat-item[data-id="${CSS.escape(id)}"]`); }  // 차트를 접고 끈다
+  const g = li.querySelector('.cat-grip');
+  catDrag = { id, pid: e.pointerId, moved: false };
+  try { g.setPointerCapture(e.pointerId); } catch { /* 이미 손을 뗐다 */ }
+  g.focus({ preventScroll: true });
+  li.classList.add('lifted');
+}
+function onGripMove(e) {
+  const d = catDrag; if (!d || e.pointerId !== d.pid) return;
+  const li = el.catList.querySelector(`.cat-item[data-id="${CSS.escape(d.id)}"]`); if (!li) return;
+  const prev = li.previousElementSibling, next = li.nextElementSibling;
+  if (prev && prev.classList.contains('cat-item') && e.clientY < midY(prev)) { el.catList.insertBefore(prev, li.nextSibling); d.moved = true; }
+  else if (next && next.classList.contains('cat-item') && e.clientY > midY(next)) { el.catList.insertBefore(next, li); d.moved = true; }
+}
+function onGripUp(e) {
+  const d = catDrag; if (!d || e.pointerId !== d.pid) return;
+  catDrag = null;
+  const ids = catItems().map((x) => x.dataset.id);
+  if (d.moved && setCatOrder(ids)) emit(EVT.RENDER);
+  renderCatSheet(); focusGrip(d.id);
+}
+// 손잡이에서 ↑↓: 한 칸씩 옮긴다
+function onGripKey(e) {
+  if (!e.target.classList || !e.target.classList.contains('cat-grip') || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = e.target.closest('.cat-item').dataset.id, ids = store.plan.cats.map((x) => x.id), i = ids.indexOf(id), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  if (setCatOrder(ids)) { emit(EVT.RENDER); renderCatSheet(); focusGrip(id); }
+}
 export function initCats() {
+  el.catList.addEventListener('pointerdown', onGripDown);
+  el.catList.addEventListener('pointermove', onGripMove);
+  el.catList.addEventListener('pointerup', onGripUp);
+  el.catList.addEventListener('pointercancel', onGripUp);
+  el.catList.addEventListener('keydown', onGripKey);
   el.catInput.maxLength = LIMITS.catName;
   el.catInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); addCatFromInput(); } });
 }

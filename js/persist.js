@@ -5,12 +5,14 @@
 // 같은 브라우저에서 창을 여럿 열 수 있다(탭 둘, 탭과 설치한 앱). 창마다 store를 따로 들고 있으므로, 쓰기 전과 다른 창이 저장했을 때
 // 저장소의 사본을 합친다. 그러지 않으면 나중에 저장하는 창이 먼저 저장한 창의 내용을 지운다.
 
-import { KEYS, LIMITS, TIMING } from './config.js';
+import { KEYS, LIMITS, TIMING, CAT_COLORS, CAT_COLORS_BEFORE } from './config.js';
 import { EVT, on, emit } from './hub.js';
 import { LS } from './storage.js';
 import { isFirefox } from './device.js';
 import { DAY_RE } from './dates.js';
-import { store, cleanDay, mergeDay, mergeIntoDay, takeNewerMemo, cleanPlan, mergeIntoPlan, cleanNotes, mergeIntoNotes } from './store.js';
+import { store, cleanDay, mergeDay, mergeIntoDay, takeNewerMemo, cleanPlan, mergeIntoPlan, planSig, catOf, cleanNotes, mergeIntoNotes } from './store.js';
+import { TEXT } from './text.js';
+import { showToast } from './toast.js';
 import { ui } from './state.js';
 
 let namespace = LS.get(KEYS.namespace) || 'local';
@@ -61,10 +63,20 @@ function takeStored() {
   const other = loadLocal(namespace); let changed = false;
   for (const [k, d] of Object.entries(other.days)) if (mergeIntoDay(k, d)) changed = true;
   if (takeNewerMemo(other.memo)) changed = true;
+  if (oldWindowWrote(other.plan)) warnOldWindow();
   if (mergeIntoPlan(other.plan)) changed = true;
+  else if (planSig(other.plan) !== planSig(store.plan)) saveLocalSoon();  // 저장된 쪽이 이 창보다 뒤처졌다(아래). 이긴 쪽을 다시 적어 둔다
   if (mergeIntoNotes(other.notes)) changed = true;
   return changed;
 }
+// 예전 판(2026-12-18.2까지)의 창이 같이 열려 있으면, 그 창은 새 색(CAT_COLORS의 CAT_COLORS_BEFORE번째부터)을 모르므로 첫 색으로 바꿔
+// 같은 고친 시각 그대로 저장한다. 합칠 때는 이 창의 색이 이기지만 저장된 것은 첫 색으로 남아, 다음에 열면 고른 색이 되돌아가 있었다
+// (2026-12-18.3에 들어온 의견 '새 색이 선택되지 않는다'). 그래서 이긴 쪽을 다시 저장하고(위), 그런 창이 보이면 한 번 알린다
+function oldWindowWrote(plan) {
+  return plan.cats.some((x) => { const m = catOf(x.id); return m && m.t === x.t && x.color === CAT_COLORS[0] && CAT_COLORS.indexOf(m.color) >= CAT_COLORS_BEFORE; });
+}
+let warnedOld = false;
+function warnOldWindow() { if (warnedOld) return; warnedOld = true; showToast(TEXT.cats.oldWindow); }
 // 합쳐서 달라진 내용을 화면에 옮긴다. 할 일을 고치는 중이면 입력 칸이 사라지지 않게 미룬다(sync.js가 계정의 내용을 받을 때와 같다)
 function showTaken() { if (ui.editing) ui.listDirty = true; else emit(EVT.RENDER); }
 // 다른 창이 저장하면 브라우저가 알려 준다(저장한 창 자신에게는 오지 않는다). 가려져 있어 놓친 것은 다음에 저장할 때 합쳐진다

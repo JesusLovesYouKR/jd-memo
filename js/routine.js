@@ -10,7 +10,7 @@ import { FEATURES, LIMITS, ROUTINE } from './config.js';
 import { TEXT, WEEKDAYS } from './text.js';
 import { EVT, emit, on } from './hub.js';
 import { el, h, icon, setBehind } from './dom.js';
-import { store, catOf, routineOf, routineOn, addRoutine, setRoutine, removeRoutine, restoreRoutine, addRoutinesFor, followRoutine } from './store.js';
+import { store, catOf, catColor, routineOf, routineOn, addRoutine, setRoutine, removeRoutine, restoreRoutine, addRoutinesFor, followRoutine } from './store.js';
 import { ui } from './state.js';
 import { showToast } from './toast.js';
 import { catsOn } from './cats.js';
@@ -59,7 +59,7 @@ export function closeRoutine(refocus) {
 /* ───────── 그리기 ───────── */
 function rowOfRoutine(r) {
   const c = catOf(r.g);
-  return h('li', { class: 'rt-row' + (ui.rtEdit === r.id ? ' editing' : ''), 'data-id': r.id, 'data-color': c ? c.color : null },
+  return h('li', { class: 'rt-row' + (ui.rtEdit === r.id ? ' editing' : ''), 'data-id': r.id, 'data-color': c ? catColor(c) : null },
     icon('#i-repeat', 'rt-ico'),
     h('button', { type: 'button', class: 'rt-text', 'data-act': 'rt-edit', 'aria-label': TEXT.routine.editLabel(r.text), text: r.text }),
     h('span', { class: 'rt-when', text: daysText(r.days) }),
@@ -86,7 +86,7 @@ export function renderRoutine() {
   const cats = catsOn();
   el.rtCats.hidden = !cats;
   if (rtForm.g && !catOf(rtForm.g)) rtForm.g = '';
-  el.rtCats.replaceChildren(...(cats ? [['', TEXT.cats.none, ''], ...store.plan.cats.map((c) => [c.id, c.name, c.color])].map(([g, name, color]) =>
+  el.rtCats.replaceChildren(...(cats ? [['', TEXT.cats.none, ''], ...store.plan.cats.map((c) => [c.id, c.name, catColor(c)])].map(([g, name, color]) =>
     h('button', { type: 'button', class: 'cat' + (g ? '' : ' all'), 'data-act': 'rt-cat', 'data-g': g, 'data-color': color || null, 'aria-pressed': String(rtForm.g === g) },
       color ? h('span', { class: 'cat-dot', 'aria-hidden': 'true' }) : null, name)) : []));
 }

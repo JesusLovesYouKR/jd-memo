@@ -210,8 +210,12 @@ function cleanCat(x) {
   const id = cleanId(x.id), name = typeof x.name === 'string' ? x.name.trim().slice(0, LIMITS.catName) : '';
   if (!id || !name) return null;
   const c = time(x.c, 0);
-  return { id, name, color: CAT_COLORS.includes(x.color) ? x.color : CAT_COLORS[0], c, t: time(x.t, c) };
+  return { id, name, color: typeof x.color === 'string' && COLOR_NAME.test(x.color) ? x.color : CAT_COLORS[0], c, t: time(x.t, c) };
 }
+// 분류 색의 이름. 이 판이 모르는 이름(다음 판에서 더한 색)도 바꾸지 않고 그대로 둔다(2026-12-18.5부터). 예전 판의 창이 모르는 색을 첫 색으로
+// 바꿔 저장하는 바람에 새 판에서 고른 색이 되돌아간 일이 있었다(2026-12-18.3의 새 색). 화면에는 catColor로 이 판이 아는 색만 칠한다
+const COLOR_NAME = /^[a-z]{2,16}$/;
+export const catColor = (c) => (c && CAT_COLORS.includes(c.color) ? c.color : CAT_COLORS[0]);
 export function cleanDays(v) {
   const days = Array.isArray(v) ? [...new Set(v.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : [];
   return days.length ? days : [...ROUTINE.allDays];  // 요일이 하나도 없으면 매일로 본다
@@ -280,6 +284,14 @@ export function setCat(id, change) {  // change: { name?, color? }
   const color = CAT_COLORS.includes(change.color) ? change.color : cat.color;
   if (!name || (name === cat.name && color === cat.color)) return;
   cat.name = name; cat.color = color; bump(cat); touchPlan();
+}
+// 분류의 차례를 ids 차례로 바꾼다(카테고리 장에서 끌거나 화살표로 옮길 때). 자리가 바뀐 분류만 고친 시각을 올린다. 바뀌었으면 true
+export function setCatOrder(ids) {
+  const cats = store.plan.cats; let moved = false;
+  ids.forEach((id, i) => { const x = cats.find((y) => y.id === id); if (x && x.c !== i) { x.c = i; bump(x); moved = true; } });
+  if (!moved) return false;
+  cats.sort(byC); touchPlan();
+  return true;
 }
 // 지운다. 그 분류를 가리키던 할 일과 매일 할 일은 고치지 않는다. 가리키는 분류가 없으니 분류 없음으로 보인다(되돌리면 다시 색을 띤다)
 export function removeCat(id) {
