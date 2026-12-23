@@ -153,14 +153,15 @@ async function axe(page, sel, name) {
     await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(120);
     const chartState = () => page.evaluate(() => { const li = document.querySelector('#cat-list .cat-item:nth-child(1)'), ch = li.querySelector('.cat-chart'), sw = ch ? [...ch.querySelectorAll('.cat-chart-sw')] : [];
       const on = sw.find((b) => b.getAttribute('aria-checked') === 'true');
-      return { n: sw.length, taken: sw.filter((b) => b.disabled).map((b) => b.dataset.color).sort().join(), cur: on ? on.dataset.color : '', exp: li.querySelector('.cat-swatch').getAttribute('aria-expanded'),
+      return { n: sw.length, blocked: sw.filter((b) => b.disabled).length, also: sw.filter((b) => /\(/.test(b.title)).map((b) => b.title).sort().join(), cur: on ? on.dataset.color : '', exp: li.querySelector('.cat-swatch').getAttribute('aria-expanded'),
         focus: document.activeElement.className, name: window.__jdm.store.plan.cats[0].name, color: window.__jdm.store.plan.cats[0].color, sheet: !document.getElementById('cat-sheet').hidden }; });
     s = await chartState();
     check('이름을 그 자리에서 고치고, 색 동그라미를 누르면 그 줄 아래에 스물네 색의 컬러차트가 열린다(지금 색에 표시, 커서도 차트로)', s.n === 24 && s.cur === 'blue' && s.exp === 'true' && s.focus === 'cat-chart-sw' && s.name === '회사', JSON.stringify(s));
-    check('다른 카테고리가 쓰는 색은 흐리게 두고 누를 수 없다', s.taken === 'green,orange', JSON.stringify(s));
-    await page.click('#cat-list .cat-chart-sw[data-color="orange"]', { force: true }); await page.waitForTimeout(100);
+    check('막힌 색이 없고, 다른 카테고리도 쓰는 색은 칸 이름에 그 카테고리를 함께 알린다', s.blocked === 0 && s.also === '연두(개인),주황(팔로우온)', JSON.stringify(s));
+    await page.click('#cat-list .cat-chart-sw[data-color="orange"]'); await page.waitForTimeout(120);
     s = await chartState();
-    check('쓰는 색을 눌러도 바뀌지 않고 차트는 열려 있다', s.color === 'blue' && s.n === 24, JSON.stringify(s));
+    check('다른 카테고리가 쓰는 색도 고를 수 있다(2026-12-23 의견)', s.color === 'orange' && s.n === 0, JSON.stringify(s));
+    await page.click('#cat-list .cat-item:nth-child(1) .cat-swatch'); await page.waitForTimeout(120);
     await page.click('#cat-list .cat-chart-sw[data-color="violet"]'); await page.waitForTimeout(150);
     s = await chartState();
     check('차트에서 색을 누르면 바로 그 색이 되고 차트는 닫히며 커서는 색 동그라미로 돌아간다', s.color === 'violet' && s.n === 0 && s.exp === 'false' && s.focus === 'cat-swatch', JSON.stringify(s));
@@ -510,8 +511,8 @@ async function axe(page, sel, name) {
     await page.click('#cat-row .more'); await page.waitForTimeout(150);
     let n = await page.evaluate(() => ({ col: document.getElementById('cat-new-color').dataset.color, shown: !document.getElementById('cat-new-color').hidden }));
     await page.click('#cat-new-color'); await page.waitForTimeout(120);
-    let c = await page.evaluate(() => { const sw = [...document.querySelectorAll('#cat-new-chart .cat-chart-sw')]; return { n: sw.length, taken: sw.filter((b) => b.disabled).map((b) => b.dataset.color).join(), open: !document.getElementById('cat-new-chart').hidden }; });
-    check('새 카테고리 칸 앞의 색 동그라미는 받을 색(아직 안 쓴 첫 색)을 보여 주고, 누르면 컬러차트가 열린다', n.shown && n.col === 'orange' && c.open && c.n === 24 && c.taken === 'blue', JSON.stringify({ n, c }));
+    let c = await page.evaluate(() => { const sw = [...document.querySelectorAll('#cat-new-chart .cat-chart-sw')]; return { n: sw.length, blocked: sw.filter((b) => b.disabled).length, open: !document.getElementById('cat-new-chart').hidden }; });
+    check('새 카테고리 칸 앞의 색 동그라미는 받을 색(아직 안 쓴 첫 색)을 보여 주고, 누르면 컬러차트가 열린다', n.shown && n.col === 'orange' && c.open && c.n === 24 && c.blocked === 0, JSON.stringify({ n, c }));
     await page.click('#cat-new-chart .cat-chart-sw[data-color="cobalt"]'); await page.waitForTimeout(100);
     await page.fill('#cat-input', '공부'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
     c = await page.evaluate(() => ({ cats: window.__jdm.store.plan.cats.map((x) => x.name + ':' + x.color).join(), next: document.getElementById('cat-new-color').dataset.color, open: !document.getElementById('cat-new-chart').hidden }));
@@ -550,6 +551,37 @@ async function axe(page, sel, name) {
     o = await page.evaluate((key) => ({ mine: window.__jdm.store.plan.cats[0].color, stored: JSON.parse(localStorage.getItem(key)).cats[0].color, chip: document.querySelector('#cat-row .cat[data-g]:not([data-g=""])').dataset.color }), PLAN);
     check('이 판이 모르는 색 이름은 그대로 두고, 화면에는 첫 색으로 칠한다', o.mine === 'neon' && o.stored === 'neon' && o.chip === 'blue', JSON.stringify(o));
     await other.close();
+    await ctx.close();
+  }
+
+  /* ── 2-3. 컬러차트의 24색을 모두 고를 수 있는지(2026-12-23.1). 카테고리가 가득(8개)일 때 마우스와 손가락으로 하나씩 눌러 본다 ── */
+  for (const [label, opt] of [['컴퓨터', { viewport: { width: 1280, height: 800 } }], ['작은 창', { viewport: { width: 384, height: 540 } }], ['휴대폰 손가락', { viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 }]]) {
+    const ctx = await browser.newContext({ ...opt, locale: 'ko-KR' });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => problems.push(`스크립트 오류(24색, ${label}): ` + e.message));
+    await page.goto(server.url); await boot(page);
+    const chart = await page.evaluate(async () => { const S = await import('./js/store.js'), C = await import('./js/cats.js'); ['가', '나', '다', '라', '마', '바', '사', '아'].forEach((n) => S.addCat(n)); window.__jdm.fn.render(); C.openCats(); return [...(await import('./js/config.js')).CAT_CHART]; });
+    await page.waitForTimeout(150);
+    const bad = [];
+    const id = await page.evaluate(() => window.__jdm.store.plan.cats[7].id), item = page.locator(`#cat-list .cat-item[data-id="${id}"]`);
+    const press = async (loc) => { await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; if (opt.hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await page.waitForTimeout(30); };
+    for (const col of chart) {
+      await press(item.locator('.cat-swatch'));
+      await press(item.locator(`.cat-chart-sw[data-color="${col}"]`));
+      const got = await page.evaluate(({ id, col }) => { const i = document.createElement('i'); i.style.background = `var(--cat-${col})`; document.body.append(i); const want = getComputedStyle(i).backgroundColor; i.remove();
+        return { color: window.__jdm.store.plan.cats.find((c) => c.id === id).color, paint: getComputedStyle(document.querySelector(`#cat-list .cat-item[data-id="${id}"] .cat-swatch`), '::before').backgroundColor === want && !/, 0\)$/.test(want) }; }, { id, col });
+      if (got.color !== col || !got.paint) bad.push(`${col}:${got.color}:${got.paint}`);
+    }
+    check(`${label}: 카테고리가 8개여도 24색을 모두 고를 수 있고 고른 색이 칠해진다`, chart.length === 24 && !bad.length, bad.join(' ') || '24색');
+    if (!opt.hasTouch) {
+      // 마우스를 누르고 떼는 사이에 다른 곳의 소식으로 화면을 다시 그려도 누르기가 사라지지 않는다
+      await press(item.locator('.cat-swatch'));
+      const sw = item.locator('.cat-chart-sw[data-color="sage"]'); await sw.scrollIntoViewIfNeeded(); const b = await sw.boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+      await page.evaluate(() => window.__jdm.fn.render()); await page.mouse.up(); await page.waitForTimeout(80);
+      const got = await page.evaluate((id) => window.__jdm.store.plan.cats.find((c) => c.id === id).color, id);
+      check(`${label}: 색을 누르는 도중에 화면이 다시 그려져도 그 색이 골라진다`, got === 'sage', got);
+    }
     await ctx.close();
   }
 

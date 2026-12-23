@@ -513,7 +513,7 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .cat-swatch { flex: none; width: var(--ico-h); height: var(--ico-h); display: grid; place-items: center; border-radius: 50%; }
 .cat-swatch::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px color-mix(in srgb, var(--c) 40%, transparent); }
 .cat-swatch[aria-expanded="true"]::before { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--c); }
-/* 컬러차트(js/cats.js의 '컬러차트'): 색 동그라미를 누르면 그 줄 아래(새 카테고리는 입력 칸 위)에 열린다. 다른 카테고리가 쓰는 색은 흐리게, 누를 수 없다 */
+/* 컬러차트(js/cats.js의 '컬러차트'): 색 동그라미를 누르면 그 줄 아래(새 카테고리는 입력 칸 위)에 열린다. 모든 색을 언제나 고를 수 있다 */
 .cat-item { flex-wrap: wrap; }
 /* 순서 손잡이(js/cats.js의 '카테고리 순서 바꾸기'). 끄는 동안 화면이 같이 넘어가지 않게 touch-action을 막는다 */
 .cat-grip { flex: none; width: 22px; height: var(--ico-h); margin-right: -6px; display: grid; place-items: center; color: var(--ink-soft); opacity: .7; cursor: grab; touch-action: none; }
@@ -527,8 +527,6 @@ html[data-shape] .scene > :not(.scene-art), html[data-shape] :is(.pop, .remind, 
 .cat-chart-sw::before { content: ""; width: 74%; height: 74%; border-radius: 50%; background: var(--c); }
 .cat-chart-sw:hover::before { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px color-mix(in srgb, var(--c) 45%, transparent); }
 .cat-chart-sw[aria-checked="true"]::before { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--c); }
-.cat-chart-sw:disabled { cursor: default; }
-.cat-chart-sw:disabled::before { opacity: .22; box-shadow: none; }
 .sheet-foot .cat-chart { padding: 0 4px 8px; }
 .sheet-foot .add .cat-swatch { width: var(--btn-h); height: var(--btn-h); }
 .cat-name {

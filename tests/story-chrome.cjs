@@ -51,7 +51,7 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
   const server = await serve(8134);
   const text = fs.readFileSync(path.join(ROOT, 'js', 'text.js'), 'utf8');
   const refs = (block) => [...text.slice(text.indexOf(block)).split('\n  },\n')[0].matchAll(/ref: '([^']+)'/g)].map((m) => m[1]);
-  const dollRefs = refs('  doll: {').filter((r) => !/누가복음 24|마태복음 1:23/.test(r)), lambRefs = refs('  lamb: {'), crossRefs = refs('  cross: {');
+  const dollRefs = refs('  doll: {').filter((r) => !/^눅 24|^마 1:23/.test(r)), lambRefs = refs('  lamb: {'), crossRefs = refs('  cross: {');
 
   /* ── 1. 인형을 누르면 ── */
   {
@@ -64,7 +64,7 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
     check(`첫마디는 '${MOTTO}'`, (await toast(page)) === MOTTO, await toast(page));
     const seen = new Set();
     for (let i = 0; i < dollRefs.length; i++) { await tapDoll(page); await page.waitForTimeout(GAP + 200); seen.add(await toast(page)); }
-    // 끝에는 '(마태복음 28:20)'처럼 장절만 붙는다('에서'는 2026-12-14에 뺐다)
+    // 끝에는 '(마 28:20)'처럼 줄여 쓴 장절만 붙는다('에서'는 2026-12-14에 뺐고, 2026-12-23에 성경 이름을 줄였다)
     const ok = [...seen].every((t) => !/에서\)$/.test(t) && dollRefs.some((r) => t.endsWith(`(${r})`)));
     check(`다시 누를 때마다 다른 한마디가 나온다(${dollRefs.length}가지)`, seen.size === dollRefs.length && ok, [...seen].map((t) => t.slice(-18)).join(' | '));
     await tapDoll(page); await page.waitForTimeout(GAP + 200);
@@ -128,8 +128,10 @@ const crossPoint = (page) => page.evaluate(() => { const b = [...document.queryS
     for (let i = 0; i < crossRefs.length; i++) { await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(150); cross.add(await toast(page)); }
     const plain = [...cross].filter((t) => crossRefs.some((r) => t.endsWith(`(${r})`))).length, withEso = [...cross].filter((t) => /에서\)$/.test(t)).length;
     check(`십자가의 말씀이 ${crossRefs.length}가지 나오고, 끝에 장절만 붙는다('에서' 없이)`, cross.size === crossRefs.length && plain === crossRefs.length && withEso === 0, `${cross.size} ${plain} ${withEso}`);
-    const john = [...cross].find((t) => t.endsWith('(요한복음 3:16)')) || '';
-    check("요한복음 3:16의 한마디는 듣는 사람에게 건넨다('당신을 이토록 사랑하셔서')", john.includes('당신을 이토록 사랑하셔서'), john);
+    const allRefs = [...dollRefs, ...lambRefs, ...crossRefs];
+    check('장절은 모두 줄여 쓴다(요 3:16처럼)', allRefs.every((r) => /^(사|벧전|롬|요|요일|갈|마|수|눅|시) \d+:\d+$/.test(r)), allRefs.join(', '));
+    const john = [...cross].find((t) => t.endsWith('(요 3:16)')) || '';
+    check("요 3:16의 한마디는 듣는 사람에게 건넨다('당신을 이토록 사랑하셔서')", john.includes('당신을 이토록 사랑하셔서'), john);
     const verbatim = await page.evaluate(async () => { const { TEXT: T } = await import('./js/text.js'); return [...T.cross.verses, ...T.doll.lines, ...Object.values(T.doll.feast), ...T.lamb.lines].filter((v) => !v.own).map((v) => v.ref); });
     check('글귀 파일의 한마디는 모두 풀어 쓴 말로 표시되어 있다', verbatim.length === 0, verbatim.join(', '));
     await hideToast(page);

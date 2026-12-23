@@ -36,10 +36,17 @@ self.addEventListener('activate', (e) => {
 });
 
 // 받아 둔 것을 준다. 없으면 인터넷에서 받아 주고 받아 둔다. refresh가 true면 받아 둔 것을 준 뒤에도 새것을 받아 바꿔 둔다(글꼴)
+// 받아 둔 우리 파일을 내줄 때 '쥐고 있지 말고 매번 물어보라'(no-cache)고 적어 준다. GitHub Pages는 파일마다 10분(max-age=600)을 적어 보내는데,
+// 크롬은 그 10분 동안 서비스 워커에 묻지 않고 메모리에 쥔 파일을 그대로 쓴다. 그래서 파일을 받은 지 10분 안에 새 판이 또 나오면, 상자의 파일은
+// 새것인데 새로 고친 화면은 예전 코드로 돌았다(2026-12-23.1에 고침. tests/upgrade-chrome.cjs의 '이어서 나온 새 판')
+function askEveryTime(res) {
+  const headers = new Headers(res.headers); headers.set('Cache-Control', 'no-cache');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
 async function savedFirst(e, key, refresh) {
   const cache = await caches.open(CACHE);
   const saved = await cache.match(key);
-  if (saved && !refresh) return saved;
+  if (saved && !refresh) return askEveryTime(saved);  // refresh가 아닌 것은 모두 우리 파일이다(글꼴은 refresh)
   const fresh = fetch(e.request)
     .then((res) => { if (res && (res.ok || res.type === 'opaque') && !res.redirected) cache.put(key, res.clone()); return res; })
     .catch(() => null);

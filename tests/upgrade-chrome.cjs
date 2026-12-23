@@ -72,5 +72,23 @@ const OLD = process.argv[2] || 'origin/main';
   check('APP_FILES를 모두 받아 둠', missing.length === 0, missing.length ? '없음: ' + missing.join(', ') : `${listed.length}개`);
   console.log(`예전 판(${OLD})에서 상자 ${JSON.stringify(before.caches)}, 할 일 ${before.rows.length}개 → 새 판 화면 길이 ${served}`);
   await ctx.close(); await server.close();
+
+  // 4. 이어서 나온 새 판. 파일을 받은 지 10분이 안 됐을 때 또 새 판이 나와도, 다시 열면 새 코드로 돌아야 한다(2026-12-23.1).
+  //    점검용 서버도 GitHub Pages처럼 max-age=600을 적어 보내므로, 서비스 워커가 no-cache로 바꿔 주지 않으면 크롬이 메모리에 쥔 예전 코드를 쓴다
+  const newer = fs.mkdtempSync(path.join(os.tmpdir(), 'jdm-newer-'));
+  for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'manifest.mac.webmanifest', 'css', 'js', 'icons', 'images']) fs.cpSync(path.join(ROOT, f), path.join(newer, f), { recursive: true });
+  const conf = path.join(newer, 'js', 'config.js'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace(/version: '[^']+'/, "version: 'next'"));
+  const server2 = await serve(8127, ROOT);
+  const ctx2 = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'jdm-up2-')), { executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, viewport: { width: 440, height: 752 } });
+  const page2 = ctx2.pages()[0] || await ctx2.newPage();
+  const boot2 = () => page2.waitForFunction(() => !document.getElementById('desk').hasAttribute('data-boot'), null, { timeout: 15000 });
+  const running = () => page2.evaluate(async () => (await import('./js/config.js')).APP.version).catch(() => '');
+  await page2.goto(server2.url); await boot2(); await page2.waitForTimeout(1500); await page2.reload(); await boot2();
+  const first = await running();
+  server2.setRoot(newer);
+  let last = '';
+  for (let i = 0; i < 3 && last !== 'next'; i++) { await page2.reload(); await boot2(); await page2.waitForTimeout(2500); await boot2(); last = await running(); }
+  check('이어서 나온 새 판: 파일을 받은 지 10분이 안 됐어도 다시 열면 새 코드로 돈다', first !== 'next' && last === 'next', `${first} → ${last}`);
+  await ctx2.close(); await server2.close();
   process.exit(problems.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -269,11 +269,11 @@ const nextC = (list) => (list.length ? Math.max(...list.map((x) => x.c)) + 1 : 0
 
 // 분류
 export const catOf = (g) => (g ? store.plan.cats.find((x) => x.id === g) : undefined);  // 지운 분류를 가리키면 undefined(분류 없음으로 본다)
-// want: 고른 색(카테고리 장의 컬러차트). 없거나 다른 분류가 쓰고 있으면 아직 쓰지 않은 첫 색
+// want: 고른 색(카테고리 장의 컬러차트). 다른 분류가 쓰는 색이어도 고른 대로 준다. 고르지 않았으면 아직 쓰지 않은 첫 색
 export function addCat(name, want) {
   const cats = store.plan.cats; if (cats.length >= LIMITS.cats) return null;
   const used = new Set(cats.map((x) => x.color));
-  const color = (CAT_COLORS.includes(want) && !used.has(want) && want) || CAT_COLORS.find((x) => !used.has(x)) || CAT_COLORS[cats.length % CAT_COLORS.length];
+  const color = (CAT_COLORS.includes(want) && want) || CAT_COLORS.find((x) => !used.has(x)) || CAT_COLORS[cats.length % CAT_COLORS.length];
   const t = now(), cat = { id: uid(), name: name.trim().slice(0, LIMITS.catName), color, c: nextC(cats), t };
   cats.push(cat); touchPlan();
   return cat;
